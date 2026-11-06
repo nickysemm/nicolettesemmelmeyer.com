@@ -36,6 +36,7 @@ def check(root=ROOT):
             if tag=='img':require('alt' in attrs and 'width' in attrs and 'height' in attrs,name+': image missing alt/dimensions')
             for attr in ['src','href']:
                 value=attrs.get(attr,'');url=urlsplit(value)
+                require('\\' not in value,name+': URL must use forward slashes')
                 if not value or url.scheme or url.netloc or value.startswith('#'):continue
                 target=root/unquote(url.path.lstrip('/'))
                 if url.path=='/':target=root/'index.html'
