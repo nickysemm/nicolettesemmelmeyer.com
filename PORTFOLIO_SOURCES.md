@@ -5,7 +5,7 @@ Client artwork comes from the supplied local project folders. The Skincare by Ad
 ## School assignments
 
 - school-brand-refresh.webp: [Brand Refresh](https://www.behance.net/gallery/253450103/Brand-Refresh)
-- school-magazine-spread.webp: [Magazine Spread](https://www.behance.net/gallery/253449635/Magazine-pread)
+- school-magazine-spread.webp: [Magazine Spread](https://www.behance.net/gallery/253449635/Magazine-spread)
 - school-health-icons.webp: [Health Icons](https://www.behance.net/gallery/253449555/Health-Icons)
 - school-oxo-ad.webp: [OXO Ad](https://www.behance.net/gallery/253449357/OXO-Ad)
 - school-nike-ad.webp: [Nike Ad](https://www.behance.net/gallery/253449233/Nike-Ad)
