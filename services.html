@@ -10,11 +10,79 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&amp;family=Poppins:wght@400;500;600&amp;display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="./styles/style.css">
-<meta name="description" content="Explore website design, brand basics, graphic design, and business strategy. Request a custom quote for your project.">
+<meta name="description" content="Explore project packages for branding, websites, graphics, and business strategy. Website intro pricing from $750 through January 31, 2027.">
 <link rel="icon" href="images/circle_logo.png" type="image/png">
+<style>
+/* This page's package layout is scoped to avoid changing the rest of the site. */
+.pricing-page [hidden] { display: none !important; }
+.pricing-page .pricing-hero h1 { max-width: 800px; }
+.pricing-jump-links { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 26px; }
+.pricing-page .pricing-currency { font-size: .82rem; margin: 22px auto 0; }
+.intro-offer { display: grid; grid-template-columns: minmax(0, 1fr) 230px; align-items: center; gap: 34px; margin: 42px 0 60px; padding: 32px; border: 2px solid var(--green); border-radius: 28px; background: var(--mint); }
+.intro-offer h2 { font-size: clamp(1.55rem, 2.5vw, 2.2rem); }
+.intro-offer p:last-child { margin-bottom: 0; }
+.intro-price-note { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 16px; border: 1px solid var(--green); border-radius: 22px; background: var(--white); text-align: center; }
+.intro-price-note span { font-size: .8rem; }
+.intro-price-note strong { font: 600 clamp(2.6rem, 4vw, 3.5rem)/1.3 "Fraunces", Georgia, serif; color: var(--headline); margin: 7px 0; }
+.pricing-heading { max-width: 790px; margin: 0 auto 30px; text-align: center; }
+.package-section, .pricing-addons, .project-details, .pricing-faq { margin: 60px 0; scroll-margin-top: 150px; }
+.package-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; align-items: stretch; }
+.package-card { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 26px; border: 2px solid var(--soft-pink); border-radius: 24px; background: var(--white); box-shadow: var(--shadow); }
+.package-card.mint-package { border-color: var(--green); }
+.package-card.website-package { border-color: #bd7489; }
+.package-card h3 { font-size: 1.55rem; }
+.package-icon { width: 68px; height: 68px; margin: 0 0 20px; }
+.package-card .eyebrow { font-size: .7rem; min-height: 2.4em; margin-bottom: 12px; }
+.package-price { display: flex; flex-direction: column; align-items: flex-start; font-size: .85rem; color: var(--paragraph); margin-bottom: 22px; }
+.package-price strong { font: 600 clamp(2.2rem, 3vw, 2.7rem)/1.25 "Fraunces", Georgia, serif; color: var(--headline); }
+.package-price strong span { font-size: 1.25rem; }
+.package-card > p:not(.eyebrow):not(.package-price), .package-card li { font-size: .9rem; }
+.package-card ul { margin: 0 0 22px; padding-left: 20px; }
+.package-card .package-scope { font-size: .8rem !important; }
+.package-card .button { margin-top: auto; width: 100%; padding: 12px 14px; font-size: .86rem; }
+.future-rate { padding-top: 15px; border-top: 1px solid #ead9dd; font-size: .8rem !important; }
+.bundle-saving { color: var(--green-ink); font-weight: 500; }
+.care-plan { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 34px; margin: 46px 0; padding: 34px; border-radius: 28px; border: 2px solid var(--green); background: var(--white); }
+.care-plan ul { margin-top: 0; }
+.care-plan .package-scope { margin-top: 18px; font-size: .85rem; }
+.addon-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.addon-grid article { padding: 25px; border: 1px solid #e2cdd1; border-radius: 22px; background: var(--white); }
+.addon-grid h3 { font-size: 1.3rem; }
+.addon-grid p { font-size: .88rem; }
+.addon-grid p:last-child { margin-bottom: 0; }
+.addon-price { color: var(--pink-ink); font-weight: 600; }
+.project-details { padding: 36px; border-radius: 28px; background: var(--headline); color: var(--white); }
+.project-details h2, .project-details h3 { color: var(--white); }
+.project-details .eyebrow { color: var(--soft-pink); }
+.project-terms-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+.project-terms-grid article { padding: 22px; border: 1px solid #75686c; border-radius: 20px; }
+.project-terms-grid article p { margin-bottom: 0; font-size: .9rem; }
+.term-number { display: inline-block; margin-bottom: 16px; font-size: .8rem; color: var(--soft-pink); letter-spacing: .1em; }
+.project-terms-note { max-width: 800px; margin: 28px auto 0; text-align: center; font-size: .9rem; }
+.pricing-faq details { margin-bottom: 14px; padding: 22px 24px; border: 1px solid #e2cdd1; border-radius: 18px; background: var(--white); }
+.pricing-faq summary { cursor: pointer; color: var(--headline); font-weight: 500; }
+.pricing-faq details p { margin: 16px 0 0; }
+@media (max-width: 1050px) { .package-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 800px) {
+  .intro-offer, .care-plan { grid-template-columns: 1fr; }
+  .intro-price-note { max-width: 320px; width: 100%; justify-self: center; }
+  .addon-grid { grid-template-columns: 1fr; }
+  .package-section, .project-details { scroll-margin-top: 20px; }
+}
+@media (max-width: 600px) {
+  .package-grid, .project-terms-grid { grid-template-columns: 1fr; }
+  .package-card .eyebrow { min-height: 0; }
+  .intro-offer, .care-plan, .project-details { padding: 26px 22px; }
+  .pricing-jump-links { flex-direction: column; }
+  .intro-offer { margin-bottom: 38px; }
+  .package-section, .pricing-addons, .project-details, .pricing-faq { margin-block: 40px; }
+  .package-icon { width: 60px; height: 60px; }
+}
+
+</style>
 </head>
 
-<body>
+<body class="pricing-page">
   <a class="skip-link" href="#main-content">Skip to content</a><header>
     <a href="index.html" class="logo-link">
       <img src="images/logo_header-01.png" alt="Nicolette Semmelmeyer Creative logo" class="header-logo" width="2500" height="1123" decoding="async">
@@ -30,204 +98,141 @@
   </header>
 
   <main id="main-content">
-    <section class="page-hero accent-section">
-      <img src="images/icon-flower.png" alt="" class="section-icon site-icon" width="1390" height="2002" decoding="async" aria-hidden="true">
-      <p class="eyebrow">Services</p>
-      <h1>For people with ideas, small businesses, and creative projects.</h1>
-      <p>
-        You do not need to have everything figured out before reaching out. I can help you sort through the idea,
-        find the message, and create the pieces that make it feel more real.
-      </p>
-    </section>
+  <section class="page-hero accent-section pricing-hero">
+    <img src="images/icon-flower.png" alt="" class="section-icon site-icon" width="1390" height="2002" aria-hidden="true" decoding="async">
+    <p class="eyebrow">Services + Pricing</p>
+    <h1>Clear packages.<br>Room to grow.</h1>
+    <p>Thoughtful design, simple websites, and practical strategy for small businesses and creative ideas. Start with the piece you need now, or bring your brand and website together.</p>
+    <div class="pricing-jump-links"><a href="#packages" class="button">Explore Packages</a><a href="#project-details" class="button secondary-button">How Projects Work</a></div>
+    <p class="pricing-currency">All prices are in USD. Project packages have a fixed price agreed before work begins.</p>
+  </section>
 
-    <section class="service-grid">
-      <article class="service-card">
-        <div class="icon-badge"><img src="images/icon-website.png" alt="" width="1787" height="1738" decoding="async" aria-hidden="true" class="site-icon"></div>
-        <h2>Website Design</h2>
-        <p>
-          Simple, organized websites for personal brands, small businesses, creative projects, events, and service-based ideas.
-        </p>
-        <ul>
-          <li>Home, about, service, and contact pages</li>
-          <li>Clear navigation and readable layouts</li>
-          <li>Basic site planning and content help</li>
-        </ul>
+  <section class="intro-offer" aria-labelledby="intro-offer-title">
+    <div>
+      <p class="eyebrow" data-standard-text="Project pricing">A little room to get started</p>
+      <h2 id="intro-offer-title" data-standard-text="A clear starting point for your next chapter.">Website intro pricing through January 2027.</h2>
+      <p data-intro-only>Website Starter begins at <strong>$750</strong> for new projects with an approved written scope and a 50% deposit received by <time datetime="2027-01-31">January 31, 2027</time>, Pacific time. The project starts on the schedule we agree together.</p>
+      <p data-intro-only>For bookings from <time datetime="2027-02-01">February 1, 2027</time>, Website Starter begins at <strong>$1,000</strong> and the Brand + Website Bundle begins at <strong>$1,400</strong>.</p>
+      <p data-after-intro hidden>Website Starter begins at $1,000. Combine Brand Basics and Website Starter from $1,400, saving $200 on the matching base packages.</p>
+    </div>
+    <div class="intro-price-note"><span data-standard-text="Website Starter">Website Starter · Intro rate</span><strong data-standard-price="$1,000">$750</strong><span>Starting price · 3-page site</span></div>
+  </section>
+
+  <section class="package-section" id="packages" aria-labelledby="packages-title">
+    <div class="pricing-heading"><p class="eyebrow">Ways to work together</p><h2 id="packages-title">Choose your starting point.</h2><p>These starting prices cover the base scopes below. Once we talk through your goals, content, and timeline, you receive a written proposal with your exact deliverables and fixed project price.</p></div>
+    <div class="package-grid">
+      <article class="package-card">
+        <img src="images/icon-lightbulb.png" alt="" class="site-icon package-icon" width="1509" height="1766" aria-hidden="true" decoding="async">
+        <p class="eyebrow">Clarity before the next step</p><h3>Idea + Strategy Session</h3><p class="package-price">Starting at <strong>$125</strong></p>
+        <p>For the idea that needs a little structure before you invest in the bigger pieces.</p>
+        <ul><li>One 60-minute working call</li><li>Focus on your audience, offer, message, or launch priorities</li><li>A short written recap with practical next steps</li></ul>
+        <p class="package-scope">One focused session and recap. Longer planning projects are scoped separately.</p>
+        <a href="contact.html" class="button">Ask About Strategy</a>
       </article>
-
-      <article class="service-card">
-        <div class="icon-badge green-badge"><img src="images/icon-branding.png" alt="" width="1297" height="1595" decoding="async" aria-hidden="true" class="site-icon"></div>
-        <h2>Brand Basics</h2>
-        <p>
-          Visual direction for people who need their idea to look more polished and consistent.
-        </p>
-        <ul>
-          <li>Logo direction</li>
-          <li>Color palette and font choices</li>
-          <li>Simple brand style guide</li>
-        </ul>
+      <article class="package-card mint-package">
+        <img src="images/icon-graphics.png" alt="" class="site-icon package-icon" width="1456" height="1539" aria-hidden="true" decoding="async">
+        <p class="eyebrow">One piece, thoughtfully designed</p><h3>Single Design Piece</h3><p class="package-price">Starting at <strong>$125</strong></p>
+        <p>A polished piece that makes your message easier to share.</p>
+        <ul><li>One single-page flyer, event graphic, or double-sided business card</li><li>One agreed layout and format, using your supplied copy and brand assets</li><li>Two revision rounds and final print-ready or digital files, as agreed</li></ul>
+        <p class="package-scope">Extra sizes, new layouts, copywriting, and printing are separate.</p>
+        <a href="contact.html" class="button secondary-button">Ask About Design</a>
       </article>
-
-      <article class="service-card">
-        <div class="icon-badge"><img src="images/icon-graphics.png" alt="" width="1456" height="1539" decoding="async" aria-hidden="true" class="site-icon"></div>
-        <h2>Graphic Design</h2>
-        <p>
-          Designed pieces that help you share your message in a way that feels professional and easy to understand.
-        </p>
-        <ul>
-          <li>Flyers and event graphics</li>
-          <li>Business cards and handouts</li>
-          <li>Social media graphics</li>
-        </ul>
+      <article class="package-card">
+        <img src="images/icon-sparkle.png" alt="" class="site-icon package-icon" width="1110" height="1361" aria-hidden="true" decoding="async">
+        <p class="eyebrow">A consistent look for your feed</p><h3>Social Media Templates</h3><p class="package-price">Starting at <strong>$225</strong></p>
+        <p>A small, reusable collection that helps your posts feel connected.</p>
+        <ul><li>Four coordinated template designs</li><li>One agreed platform size, using your existing brand style</li><li>Editable Canva templates, PNG exports, and two revision rounds</li></ul>
+        <p class="package-scope">Additional platform sizes, ongoing posting, and paid template assets are separate.</p>
+        <a href="contact.html" class="button">Ask About Social Graphics</a>
       </article>
-
-      <article class="service-card">
-        <div class="icon-badge green-badge"><img src="images/icon-strategy.png" alt="" width="1457" height="1147" decoding="async" aria-hidden="true" class="site-icon"></div>
-        <h2>Business Strategy</h2>
-        <p>
-          Practical help for the behind-the-scenes parts of an idea, especially when you are not sure where to start.
-        </p>
-        <ul>
-          <li>Audience and offer clarity</li>
-          <li>Pricing thoughts and launch steps</li>
-          <li>Basic financial organization</li>
-        </ul>
+      <article class="package-card mint-package">
+        <img src="images/icon-branding.png" alt="" class="site-icon package-icon" width="1297" height="1595" aria-hidden="true" decoding="async">
+        <p class="eyebrow">Make the idea feel like you</p><h3>Brand Basics</h3><p class="package-price">Starting at <strong>$600</strong></p>
+        <p>A clear visual foundation for a new business or a brand that needs direction.</p>
+        <ul><li>A visual direction board</li><li>A color palette and font pairing</li><li>Logo direction using your existing mark or assets</li><li>A concise PDF style guide and two revision rounds</li></ul>
+        <p class="package-scope">A new custom logo is an add-on starting at $350. Font licenses are separate.</p>
+        <a href="contact.html" class="button secondary-button">Ask About Branding</a>
       </article>
-    </section>
+      <article class="package-card website-package">
+        <img src="images/icon-website.png" alt="" class="site-icon package-icon" width="1787" height="1738" aria-hidden="true" decoding="async">
+        <p class="eyebrow" data-standard-text="A clear home for your business">Intro rate · Through January 31, 2027</p><h3>Website Starter</h3><p class="package-price">Starting at <strong data-standard-price="$1,000">$750</strong></p>
+        <p>A simple online home that explains what you do and makes the next step clear.</p>
+        <ul><li>Up to three core pages</li><li>Site planning and organization of your supplied content</li><li>Responsive design, clear navigation, and a basic contact form</li><li>Page titles and descriptions, launch handoff, and two revision rounds</li></ul>
+        <p class="package-scope">Add a fourth or fifth page from $150 per page. Copywriting, e-commerce, and advanced integrations are separate.</p>
+        <p class="future-rate" data-intro-only>Planned starting rate: $1,000 for bookings from February 1, 2027.</p>
+        <a href="contact.html" class="button">Ask About Your Website</a>
+      </article>
+      <article class="package-card mint-package bundle-package">
+        <img src="images/icon-heart.png" alt="" class="site-icon package-icon" width="1337" height="1351" aria-hidden="true" decoding="async">
+        <p class="eyebrow" data-standard-text="Bring the pieces together">Intro bundle · Through January 31, 2027</p><h3>Brand + Website Bundle</h3><p class="package-price">Starting at <strong data-standard-price="$1,400">$1,200</strong></p>
+        <p>For the business that needs its visual direction and online home to grow together.</p>
+        <ul><li>Everything in Brand Basics</li><li>Everything in the three-page Website Starter</li><li>One connected visual direction across the brand and website</li><li>Two revision rounds for branding and two for the website</li></ul>
+        <p class="bundle-saving" data-standard-text="Save $200 compared with the $1,600 separate starting total—a 12.5% bundle saving.">Save $150 compared with the $1,350 separate intro starting total—an 11% bundle saving.</p>
+        <p class="future-rate" data-intro-only>Planned starting rate: $1,400 for bookings from February 1, 2027.</p>
+        <a href="contact.html" class="button secondary-button">Ask About the Bundle</a>
+      </article>
+    </div>
+  </section>
 
-    <section class="pricing-section">
-  <p class="eyebrow">Project Pricing</p>
-  <h2>A custom quote for what you need.</h2>
-  <p class="section-intro">
-    Every project is a little different. Share your goals, timeline, and what you already have,
-    and I will put together a custom quote with clear deliverables and pricing before we begin.
-  </p>
+  <section class="care-plan" aria-labelledby="care-title">
+    <div><p class="eyebrow">After launch</p><h2 id="care-title">Website Care</h2><p class="package-price">Starting at <strong>$95<span>/month</span></strong></p><p>A separate monthly plan for a simple website that needs small, regular updates.</p></div>
+    <div><ul><li>One monthly batch of up to three small text or image updates to existing pages</li><li>A basic broken-link check</li><li>A short summary of the work completed</li></ul><p class="package-scope">New pages, redesigns, urgent support, hosting, and advanced development are outside this plan. Unused updates do not roll over. Your care scope is confirmed before monthly billing begins.</p><a href="contact.html" class="button secondary-button">Ask About Website Care</a></div>
+  </section>
 
-  <div class="pricing-grid">
-    <article class="pricing-card">
-      <div class="icon-badge small-badge"><img src="images/icon-website.png" alt="" width="1787" height="1738" decoding="async" aria-hidden="true" class="site-icon"></div>
-      <p class="price-label">Website Starter</p>
-      <h3>Starting at $500</h3>
-      <p>
-        For a simple, clean website with basic pages, layout help, and content organization.
-      </p>
-      <a href="contact.html">Ask about websites</a>
-    </article>
+  <section class="pricing-addons" aria-labelledby="addons-title">
+    <div class="pricing-heading"><p class="eyebrow">Only if you need a little more</p><h2 id="addons-title">Add-ons, with clear starting prices.</h2></div>
+    <div class="addon-grid"><article><h3>Additional Website Page</h3><p class="addon-price">Starting at $150 per page</p><p>One additional standard page using your established site design and supplied content.</p></article><article><h3>Custom Logo Design</h3><p class="addon-price">Starting at $350</p><p>A new logo added to a Brand Basics project. Concepts, final formats, and usage are defined in the proposal.</p></article><article><h3>Extra Revision Work</h3><p class="addon-price">$50 per hour</p><p>Additional rounds or approved changes beyond the included revisions. You receive an estimate and approve the cost in writing first.</p></article></div>
+  </section>
 
-    <article class="pricing-card mint-pricing">
-      <div class="icon-badge small-badge green-badge"><img src="images/icon-flower.png" alt="" width="1390" height="2002" decoding="async" aria-hidden="true" class="site-icon"></div>
-      <p class="price-label">Brand Basics</p>
-      <h3>Custom quote</h3>
-      <p>
-        For color palette, font direction, logo guidance, and a simple brand style direction.
-      </p>
-      <a href="contact.html">Ask about branding</a>
-    </article>
+  <section class="project-details" id="project-details" aria-labelledby="details-title">
+    <div class="pricing-heading"><p class="eyebrow">Good work starts with clear expectations</p><h2 id="details-title">How projects work.</h2><p>You receive a written scope, timeline, responsibilities, revision allowance, and final price before we begin.</p></div>
+    <div class="project-terms-grid">
+      <article><span class="term-number" aria-hidden="true">01</span><h3>A clear scope</h3><p>The proposal lists the deliverables, page count or formats, content you supply, and what is excluded. New deliverables, new concepts, or a change of project goals are quoted separately and need your written approval.</p></article>
+      <article><span class="term-number" aria-hidden="true">02</span><h3>Simple project payments</h3><p>A <strong>50% deposit</strong> books your project. The balance is due <strong>before launch or delivery of final files</strong>. Strategy sessions are paid in full at booking; website care is billed monthly in advance under its separate plan.</p></article>
+      <article><span class="term-number" aria-hidden="true">03</span><h3>Two revision rounds</h3><p>Creative packages include <strong>two consolidated revision rounds</strong>. The bundle includes two rounds per phase. A round is one collected set of feedback refining the agreed direction. Extra revision work is $50/hour, estimated and approved first.</p></article>
+      <article><span class="term-number" aria-hidden="true">04</span><h3>Separate third-party costs</h3><p>Domains, hosting, business email, printing, premium fonts, stock assets, software, and paid integrations are separate. You approve purchases before they happen. Client accounts and billing stay under your control.</p></article>
+    </div>
+    <p class="project-terms-note">Project pricing pays for the agreed result. It does not increase because the included work takes me longer. Additional scope is always discussed before it is added.</p>
+  </section>
 
-    <article class="pricing-card">
-      <div class="icon-badge small-badge"><img src="images/icon-magic-wand.png" alt="" width="1145" height="1805" decoding="async" aria-hidden="true" class="site-icon"></div>
-      <p class="price-label">Design Pieces</p>
-      <h3>Custom quote</h3>
-      <p>
-        For flyers, social graphics, business cards, event graphics, or small design projects.
-      </p>
-      <a href="contact.html">Ask about design</a>
-    </article>
+  <section class="pricing-faq" aria-labelledby="pricing-faq-title">
+    <div class="pricing-heading"><p class="eyebrow">A few helpful details</p><h2 id="pricing-faq-title">Before we get started.</h2></div>
+    <details><summary>What does “starting at” cover?</summary><p>It covers the base scope listed in that package. Complexity, additional deliverables, content readiness, and integrations can change the proposal price. You receive the final fixed project quote before paying a deposit.</p></details>
+    <details><summary>What should I bring to a website project?</summary><p>Your business details, final or nearly final page copy, images you have permission to use, and access to your own domain and hosting accounts. Content organization is included; professional copywriting and photography are separate.</p></details>
+    <details><summary>What if I need more than three website pages?</summary><p>Standard additional pages start at $150 each, using the established design. During the intro period, a four-page base website starts at $900 and a five-page base website starts at $1,050. Booking dates, the written scope, and content readiness determine your final proposal.</p></details>
+    <details><summary>How does the intro rate work?</summary><p>The website and bundle intro rates apply to new projects with an approved written scope and the 50% deposit received by January 31, 2027, Pacific time. From February 1, 2027, Website Starter starts at $1,000 and the bundle starts at $1,400. Other listed package prices stay the same.</p></details>
+    <details><summary>Can I start small?</summary><p>Absolutely. A strategy session or a single design piece is a useful starting point. If you later need a larger project, we can scope it separately around what you already have.</p></details>
+  </section>
 
-    <article class="pricing-card mint-pricing">
-      <div class="icon-badge small-badge green-badge"><img src="images/icon-lightbulb.png" alt="" width="1509" height="1766" decoding="async" aria-hidden="true" class="site-icon"></div>
-      <p class="price-label">Idea + Strategy Session</p>
-      <h3>Custom quote</h3>
-      <p>
-        For people who have an idea and need help sorting through audience, offer, message,
-        pricing, or next steps.
-      </p>
-      <a href="contact.html">Ask about strategy</a>
-    </article>
-  </div>
-<p class="pricing-note">Final pricing depends on scope, complexity, timeline, and content readiness. Third-party costs such as domains, hosting, software, and printing are quoted separately when needed.</p></section>
+  <section class="callout"><img src="images/icon-chat.png" alt="" class="section-icon site-icon" width="1404" height="1474" aria-hidden="true" decoding="async"><p class="eyebrow">Bring the rough idea</p><h2>Let’s find the right-sized next step.</h2><p>Tell me what you are building, what you already have, and the budget you want to work within. I will recommend a practical scope and send a clear quote.</p><a href="contact.html" class="button">Tell Me About Your Project</a></section>
+</main>
 
-    <section class="faq-section">
-  <p class="eyebrow">Questions people usually have</p>
-  <h2>Not sure what to ask for yet? That is normal.</h2>
-
-  <div class="faq-grid">
-    <article class="faq-card">
-      <div class="icon-badge mini-badge"><img src="images/icon-lightbulb.png" alt="" width="1509" height="1766" decoding="async" aria-hidden="true" class="site-icon"></div>
-      <h3>What if I do not know what I need yet?</h3>
-      <p>
-        That is completely fine. A lot of projects start with a messy idea. I can help you sort through
-        what you have, what you need, and what makes the most sense to do first.
-      </p>
-    </article>
-
-    <article class="faq-card">
-      <div class="icon-badge mini-badge green-badge"><img src="images/icon-website.png" alt="" width="1787" height="1738" decoding="async" aria-hidden="true" class="site-icon"></div>
-      <h3>Do you build full websites?</h3>
-      <p>
-        Yes, I can help with simple websites that explain who you are, what you offer, and how people can
-        contact you. I focus on clean layouts, clear content, and an organized user experience.
-      </p>
-    </article>
-
-    <article class="faq-card">
-      <div class="icon-badge mini-badge green-badge"><img src="images/icon-graphics.png" alt="" width="1456" height="1539" decoding="async" aria-hidden="true" class="site-icon"></div>
-      <h3>Can you help with just one graphic?</h3>
-      <p>
-        Yes. Not every project has to be huge. I can help with smaller pieces like flyers, social graphics,
-        business cards, event graphics, or simple marketing materials.
-      </p>
-    </article>
-
-    <article class="faq-card">
-      <div class="icon-badge mini-badge"><img src="images/icon-checklist.png" alt="" width="1387" height="1745" decoding="async" aria-hidden="true" class="site-icon"></div>
-      <h3>Can you help with business planning too?</h3>
-      <p>
-        Yes. I can help think through audience, offers, pricing ideas, basic financial organization,
-        messaging, and launch steps. I like both the creative side and the practical side.
-      </p>
-    </article>
-  </div>
-</section>
-
-    <section class="image-feature">
-      <img src="images/branding-board.png" alt="Branding board with colors and design details" class="feature-img" width="6000" height="4500" decoding="async" loading="lazy">
-      <div>
-        <img src="images/icon-branding.png" alt="" class="inline-icon site-icon" width="1297" height="1595" decoding="async" aria-hidden="true">
-        <p class="eyebrow">Brand direction</p>
-        <h2>Make the idea look like it belongs somewhere.</h2>
-        <p>
-          A clear visual style helps people understand the feeling of your business before they even read the details.
-        </p>
-      </div>
-    </section>
-
-    <section class="image-feature reverse">
-      <img src="images/business-planning.png" alt="Business planning notes and ideas" class="feature-img" width="1448" height="1086" decoding="async" loading="lazy">
-      <div>
-        <img src="images/icon-target.png" alt="" class="inline-icon site-icon" width="1648" height="1471" decoding="async" aria-hidden="true">
-        <p class="eyebrow">Strategy support</p>
-        <h2>Not just cute graphics.</h2>
-        <p>
-          I can also help with the practical side, like organizing the idea, thinking through the customer, and making a basic plan.
-        </p>
-      </div>
-    </section>
-
-    <section class="callout">
-      <img src="images/icon-heart.png" alt="" class="section-icon site-icon" width="1337" height="1351" decoding="async" aria-hidden="true">
-      <h2>Need a little bit of everything?</h2>
-      <p>
-        That is honestly my favorite kind of project.
-      </p>
-      <a href="contact.html" class="button">Tell Me What You Are Building</a>
-    </section>
-
-   </main>
 
   <footer>
     <img src="images/circle_logo.png" alt="NS logo mark" class="footer-logo" width="2084" height="2208" decoding="async" loading="lazy">
     <p>Nicolette Semmelmeyer Creative</p>
     <p>design • websites • business strategy</p>
   </footer>
+<script>
+/* Intro bookings close at the end of January 31 in Los Angeles (PST).
+   Keep the dated standard prices visible in the HTML as a no-script fallback. */
+(() => {
+  const introEndsAt = Date.parse("2027-02-01T08:00:00Z");
+  if (Date.now() < introEndsAt) return;
+  document.querySelectorAll("[data-standard-price]").forEach(element => {
+    element.textContent = element.getAttribute("data-standard-price");
+  });
+  document.querySelectorAll("[data-standard-text]").forEach(element => {
+    element.textContent = element.getAttribute("data-standard-text");
+  });
+  document.querySelectorAll("[data-intro-only]").forEach(element => {
+    element.hidden = true;
+  });
+  document.querySelectorAll("[data-after-intro]").forEach(element => {
+    element.hidden = false;
+  });
+})();
+
+</script>
 </body>
 </html>
