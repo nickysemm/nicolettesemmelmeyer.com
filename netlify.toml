@@ -1,0 +1,15 @@
+[build]
+  command = "python3 site_checks.py build"
+  publish = "dist"
+
+[build.environment]
+  PYTHON_VERSION = "3.12"
+
+[context.deploy-preview]
+  command = "python3 site_checks.py build --preview"
+
+[context.branch-deploy]
+  command = "python3 site_checks.py build --preview"
+
+# Netlify serves 404.html with a real 404 status for missing routes.
+# No SPA catch-all rewrite: missing pages must not return a misleading 200.

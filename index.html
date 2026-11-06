@@ -1,252 +1,253 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nicolette Semmelmeyer Creative | Home</title>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&amp;family=Poppins:wght@400;500;600&amp;display=swap" rel="stylesheet">
-
-  <link rel="stylesheet" href="./styles/style.css">
-<meta name="description" content="Thoughtful design, websites, and practical business strategy for small businesses and creative ideas. Meet Nicolette Semmelmeyer Creative.">
-<link rel="icon" href="images/circle_logo.png" type="image/png">
-<style id="home-personality-styles">
-  /* Layer the portrait over the original arch logo without cropping either asset. */
-  .home-hero { grid-template-columns: minmax(0, 1.15fr) minmax(300px, 410px); gap: clamp(32px, 5vw, 72px); }
-  .hero-artwork { position: relative; isolation: isolate; width: 100%; max-width: 410px; aspect-ratio: 4 / 5; justify-self: center; }
-  .hero-artwork .hero-logo-box { position: absolute; top: 3%; right: 4%; width: 73%; max-width: none; padding: 12px; transform: rotate(5deg); z-index: 1; }
-  .hero-portrait { position: absolute; left: 4%; bottom: 4%; z-index: 2; display: block; width: 65%; padding: 7px; background: var(--white); border: 1px solid var(--soft-pink); border-radius: 12px; box-shadow: 0 16px 32px rgb(51 39 42 / 15%); transform: rotate(-8deg); }
-  .hero-portrait img { width: 100%; height: auto; aspect-ratio: auto; object-fit: contain; border-radius: 6px; }
-  .hero-portrait:focus-visible { outline-offset: 7px; }
-  @media (max-width: 800px) {
-    .home-hero { grid-template-columns: 1fr; gap: 24px; }
-    .hero-artwork { max-width: 360px; margin-block: 8px 20px; }
-  }
-  @media (max-width: 480px) {
-    .hero-artwork { max-width: 300px; }
-    .hero-portrait { transform: rotate(-6deg); }
-    .hero-artwork .hero-logo-box { transform: rotate(4deg); }
-  }
-
-  .testimonial-section { margin: 44px 0; padding: 42px; border: 2px solid var(--soft-pink); border-radius: 30px; background: var(--white); text-align: center; }
-  .testimonial-section[hidden] { display: none; }
-  .testimonial-status { max-width: 660px; margin: 0 auto 24px; font-size: .88rem; }
-  .testimonial-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
-  .testimonial-card { display: flex; flex-direction: column; margin: 0; padding: 28px; border: 1px solid var(--soft-pink); border-radius: 22px; background: var(--background); text-align: left; }
-  .testimonial-card:nth-child(even) { background: var(--mint); border-color: var(--green); }
-  .testimonial-card blockquote { margin: 0 0 24px; }
-  .testimonial-card blockquote p { margin: 0; }
-  .testimonial-card figcaption { margin-top: auto; font-size: .85rem; }
-  .testimonial-card figcaption strong, .testimonial-card figcaption span { display: block; }
-  .testimonial-card figcaption strong { color: var(--headline); }
-  @media (max-width: 700px) {
-    .testimonial-grid { grid-template-columns: 1fr; }
-    .testimonial-section { padding: 28px 20px; }
-    .testimonial-card { padding: 24px; }
-  }
-</style>
-</head>
-
-<body>
-  <a class="skip-link" href="#main-content">Skip to content</a><header>
-    <a href="index.html" class="logo-link">
-      <img src="images/logo_header-01.png" alt="Nicolette Semmelmeyer Creative logo" class="header-logo" width="2500" height="1123" decoding="async">
-    </a>
-
-    <nav aria-label="Main navigation">
-      <a href="index.html" aria-current="page">Home</a>
-      <a href="services.html">Services</a>
-      <a href="portfolio.html">Portfolio</a>
-      <a href="about.html">About</a>
-      <a href="contact.html">Contact</a>
-    </nav>
-  </header>
-
-  <main id="main-content">
-    <section class="hero home-hero">
-      <div class="hero-text">
-        <p class="eyebrow">Design • Websites • Business Strategy</p>
-        <h1>Bring me your messy idea. I will help make it make sense.</h1>
-        <p>
-          I help creative people, small business owners, and soon-to-launch dreamers turn ideas into clear brands,
-          simple websites, useful graphics, and practical next steps.
-        </p>
-
-        <div class="button-row">
-          <a href="services.html" class="button">See How I Can Help</a>
-          <a href="portfolio.html" class="button secondary-button">View My Work</a>
-        </div>
-      </div>
-
-      <div class="hero-artwork">
-        <div class="hero-logo-box">
-          <img src="images/Personal_Site_Logo-02-01.png" alt="Nicolette Semmelmeyer Creative main logo" class="hero-logo" width="4476" height="6135" decoding="async">
-        </div>
-        <a href="about.html" class="hero-portrait" aria-label="Meet Nicolette">
-          <img src="images/headshot.png" alt="Nicolette Semmelmeyer in a mint arch with pink sparkles" width="2000" height="2500" decoding="async" fetchpriority="high">
-        </a>
-      </div>
-    </section>
-
-    <section class="intro-section fun-section accent-section">
-      <img src="images/icon-sparkle.png" alt="" class="section-icon site-icon" width="1110" height="1361" decoding="async" aria-hidden="true">
-      <p class="sticker">Idea person? Same.</p>
-      <h2>From idea spark to something real.</h2>
-      <p>
-        I love the early idea stage. The part where everything feels exciting, a little scattered, and full of possibility.
-        My strength is helping shape those ideas into something people can understand, trust, and actually use.
-      </p>
-    </section>
-
-<section class="idea-path-section">
-  <div class="idea-path-heading">
-    <p class="eyebrow">Choose your starting point</p>
-    <h2>What kind of help do you need?</h2>
-    <p>
-      You do not have to know the perfect answer yet. Pick the one that feels closest
-      and we can sort out the rest together.
-    </p>
-  </div>
-
-  <div class="idea-path-grid">
-    <article class="idea-path-card">
-      <div class="icon-badge"><img src="images/icon-website.png" alt="" width="1787" height="1738" decoding="async" aria-hidden="true" class="site-icon"></div>
-      <h3>I need a website</h3>
-      <p>
-        A clean place online where people can understand what you do and how to contact you.
-      </p>
-      <a href="services.html">Explore website help</a>
-    </article>
-
-    <article class="idea-path-card mint-card">
-      <div class="icon-badge green-badge"><img src="images/icon-branding.png" alt="" width="1297" height="1595" decoding="async" aria-hidden="true" class="site-icon"></div>
-      <h3>I need brand direction</h3>
-      <p>
-        Colors, fonts, logo direction, and a visual style that finally feels like you.
-      </p>
-      <a href="services.html">Explore brand basics</a>
-    </article>
-
-    <article class="idea-path-card">
-      <div class="icon-badge"><img src="images/icon-graphics.png" alt="" width="1456" height="1539" decoding="async" aria-hidden="true" class="site-icon"></div>
-      <h3>I need graphics</h3>
-      <p>
-        Flyers, social posts, business cards, or event pieces that look polished and clear.
-      </p>
-      <a href="portfolio.html">See design examples</a>
-    </article>
-
-    <article class="idea-path-card mint-card">
-      <div class="icon-badge green-badge"><img src="images/icon-lightbulb.png" alt="" width="1509" height="1766" decoding="async" aria-hidden="true" class="site-icon"></div>
-      <h3>I have an idea</h3>
-      <p>
-        You are not sure what the next step is, but you know you want to make something real.
-      </p>
-      <a href="contact.html">Talk it through</a>
-    </article>
-  </div>
-</section>
-
-    <section class="cards-section">
-      <h2>What I can help with</h2>
-
-      <div class="card-grid">
-        <article class="card">
-          <div class="icon-badge small-badge"><img src="images/icon-magic-wand.png" alt="" width="1145" height="1805" decoding="async" aria-hidden="true" class="site-icon"></div>
-          <h3>Design</h3>
-          <p>
-            Flyers, business cards, social posts, event graphics, brand pieces, and visuals that feel polished.
-          </p>
-        </article>
-
-        <article class="card green-card">
-          <div class="icon-badge small-badge green-badge"><img src="images/icon-website.png" alt="" width="1787" height="1738" decoding="async" aria-hidden="true" class="site-icon"></div>
-          <h3>Websites</h3>
-          <p>
-            Clean, organized sites that tell people who you are, what you offer, and how to reach you.
-          </p>
-        </article>
-
-        <article class="card">
-          <div class="icon-badge small-badge"><img src="images/icon-strategy.png" alt="" width="1457" height="1147" decoding="async" aria-hidden="true" class="site-icon"></div>
-          <h3>Business Strategy</h3>
-          <p>
-            Help with audience, offers, pricing thoughts, planning, basic financial organization, and launch direction.
-          </p>
-        </article>
-      </div>
-    </section>
-
-    <section class="bento-section">
-      <div class="bento-text">
-        <img src="images/icon-heart.png" alt="" class="dark-section-icon site-icon" width="1337" height="1351" decoding="async" aria-hidden="true">
-        <p class="eyebrow">A little creative, a little practical</p>
-        <h2>Pretty is great, but clear is better.</h2>
-        <p>
-          A brand, website, or flyer should look good, but it should also answer questions. I care about both sides:
-          the visual side and the strategy behind it.
-        </p>
-      </div>
-
-      <img src="images/workspace.png" alt="Creative workspace with computer and design tools" class="bento-img tall-img" width="1448" height="1086" decoding="async" loading="lazy">
-      <img src="images/web-project.png" alt="Website project displayed on a computer screen" class="bento-img" width="1672" height="941" decoding="async" loading="lazy">
-    </section>
-
-    <section class="process-section">
-      <h2>My simple process</h2>
-
-      <div class="process-grid">
-        <article>
-          <div class="icon-badge small-badge"><img src="images/icon-chat.png" alt="" width="1404" height="1474" decoding="async" aria-hidden="true" class="site-icon"></div>
-          <h3>Talk it out</h3>
-          <p>We start with the idea, the goal, and what feels confusing or unfinished.</p>
-        </article>
-
-        <article>
-          <div class="icon-badge small-badge green-badge"><img src="images/icon-checklist.png" alt="" width="1387" height="1745" decoding="async" aria-hidden="true" class="site-icon"></div>
-          <h3>Shape the plan</h3>
-          <p>We organize the message, visuals, audience, offer, and next best steps.</p>
-        </article>
-
-        <article>
-          <div class="icon-badge small-badge"><img src="images/icon-magic-wand.png" alt="" width="1145" height="1805" decoding="async" aria-hidden="true" class="site-icon"></div>
-          <h3>Create the pieces</h3>
-          <p>I help build the design, website, graphics, or strategy pieces you need next.</p>
-        </article>
-      </div>
-    </section>
-    <section class="testimonial-section" aria-labelledby="testimonials-title">
-      <p class="eyebrow">Testimonials</p>
-      <h2 id="testimonials-title">Thoughtful work, personal connections.</h2>
-      <div class="testimonial-grid">
-        <figure class="testimonial-card">
-          <blockquote><p>Nicolette brought my salon’s branding and website together in a way that feels personal and cohesive. From the business cards to the website, the details reflect Hair by Danielle and give me a consistent way to share my services and contact information. I appreciate the thought she put into connecting all the pieces.</p></blockquote>
-          <figcaption><strong>Danielle Rosemeyer</strong><span>Hair by Danielle Rosemeyer</span></figcaption>
-        </figure>
-        <figure class="testimonial-card">
-          <blockquote><p>Nicolette helped bring a thoughtful visual direction to Skincare by Adele, from the logo and brand details to the website. The colors and typography give the business a consistent feel, and the service information is organized clearly. The result gives me a foundation I can continue to build on.</p></blockquote>
-          <figcaption><strong>Adele</strong><span>Skincare by Adele</span></figcaption>
-        </figure>
-      </div>
-    </section>
-
-<section class="bottom-cta">
-      <p class="eyebrow">Have an idea?</p>
-      <h2>Let's talk it through and make the next step feel clearer.</h2>
-      <p>
-        Whether you need a website, branding help, graphics, or just someone to help organize the idea,
-        I would love to hear what you are working on.
-      </p>
-      <a href="contact.html" class="button">Start the Conversation</a>
-    </section>
-  </main>
-
-  <footer>
-    <img src="images/circle_logo.png" alt="NS logo mark" class="footer-logo" width="2084" height="2208" decoding="async" loading="lazy">
-    <p>Nicolette Semmelmeyer Creative</p>
-    <p>design • websites • business strategy</p>
-  </footer>
-</body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nicolette Semmelmeyer Creative | Home</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&amp;family=Poppins:wght@400;500;600&amp;display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./styles/style.css">
+<meta name="description" content="Thoughtful design, websites, and practical business strategy for small businesses and creative ideas. Meet Nicolette Semmelmeyer Creative.">
+<link rel="icon" href="images/circle_logo.png" type="image/png">
+<style id="home-personality-styles">
+  /* Layer the portrait over the original arch logo without cropping either asset. */
+  .home-hero { grid-template-columns: minmax(0, 1.15fr) minmax(300px, 410px); gap: clamp(32px, 5vw, 72px); }
+  .hero-artwork { position: relative; isolation: isolate; width: 100%; max-width: 410px; aspect-ratio: 4 / 5; justify-self: center; }
+  .hero-artwork .hero-logo-box { position: absolute; top: 3%; right: 4%; width: 73%; max-width: none; padding: 12px; transform: rotate(5deg); z-index: 1; }
+  .hero-portrait { position: absolute; left: 4%; bottom: 4%; z-index: 2; display: block; width: 65%; padding: 7px; background: var(--white); border: 1px solid var(--soft-pink); border-radius: 12px; box-shadow: 0 16px 32px rgb(51 39 42 / 15%); transform: rotate(-8deg); }
+  .hero-portrait img { width: 100%; height: auto; aspect-ratio: auto; object-fit: contain; border-radius: 6px; }
+  .hero-portrait:focus-visible { outline-offset: 7px; }
+  @media (max-width: 800px) {
+    .home-hero { grid-template-columns: 1fr; gap: 24px; }
+    .hero-artwork { max-width: 360px; margin-block: 8px 20px; }
+  }
+  @media (max-width: 480px) {
+    .hero-artwork { max-width: 300px; }
+    .hero-portrait { transform: rotate(-6deg); }
+    .hero-artwork .hero-logo-box { transform: rotate(4deg); }
+  }
+
+  .testimonial-section { margin: 44px 0; padding: 42px; border: 2px solid var(--soft-pink); border-radius: 30px; background: var(--white); text-align: center; }
+  .testimonial-section[hidden] { display: none; }
+  .testimonial-status { max-width: 660px; margin: 0 auto 24px; font-size: .88rem; }
+  .testimonial-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .testimonial-card { display: flex; flex-direction: column; margin: 0; padding: 28px; border: 1px solid var(--soft-pink); border-radius: 22px; background: var(--background); text-align: left; }
+  .testimonial-card:nth-child(even) { background: var(--mint); border-color: var(--green); }
+  .testimonial-card blockquote { margin: 0 0 24px; }
+  .testimonial-card blockquote p { margin: 0; }
+  .testimonial-card figcaption { margin-top: auto; font-size: .85rem; }
+  .testimonial-card figcaption strong, .testimonial-card figcaption span { display: block; }
+  .testimonial-card figcaption strong { color: var(--headline); }
+  @media (max-width: 700px) {
+    .testimonial-grid { grid-template-columns: 1fr; }
+    .testimonial-section { padding: 28px 20px; }
+    .testimonial-card { padding: 24px; }
+  }
+</style>
+<link rel="canonical" href="https://nicolettesemmelmeyer.com/"><link rel="stylesheet" href="/site-foundation.css"><meta property="og:type" content="website"><meta property="og:site_name" content="Nicolette Semmelmeyer Creative"><meta property="og:title" content="Nicolette Semmelmeyer Creative | Home"><meta property="og:description" content="Thoughtful design, websites, and practical business strategy for small businesses and creative ideas. Meet Nicolette Semmelmeyer Creative."><meta property="og:url" content="https://nicolettesemmelmeyer.com/"><meta property="og:image" content="https://nicolettesemmelmeyer.com/images/logo_header-01.png"><meta property="og:image:alt" content="Nicolette Semmelmeyer Creative — design, websites, and business strategy"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Nicolette Semmelmeyer Creative | Home"><meta name="twitter:description" content="Thoughtful design, websites, and practical business strategy for small businesses and creative ideas. Meet Nicolette Semmelmeyer Creative."><meta name="twitter:image" content="https://nicolettesemmelmeyer.com/images/logo_header-01.png"><script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://nicolettesemmelmeyer.com/#business", "name": "Nicolette Semmelmeyer Creative", "url": "https://nicolettesemmelmeyer.com/", "logo": "https://nicolettesemmelmeyer.com/images/logo_header-01.png", "email": "hello@nicolettesemmelmeyer.com", "sameAs": ["https://www.behance.net/nicoletsemmelm"], "founder": {"@id": "https://nicolettesemmelmeyer.com/#nicolette"}}, {"@type": "Person", "@id": "https://nicolettesemmelmeyer.com/#nicolette", "name": "Nicolette Semmelmeyer", "url": "https://nicolettesemmelmeyer.com/about", "image": "https://nicolettesemmelmeyer.com/images/headshot.png", "alumniOf": {"@type": "CollegeOrUniversity", "name": "Brigham Young University–Idaho"}}, {"@type": "WebSite", "@id": "https://nicolettesemmelmeyer.com/#website", "url": "https://nicolettesemmelmeyer.com/", "name": "Nicolette Semmelmeyer Creative", "publisher": {"@id": "https://nicolettesemmelmeyer.com/#business"}}, {"@type": "WebPage", "@id": "https://nicolettesemmelmeyer.com/#page", "url": "https://nicolettesemmelmeyer.com/", "name": "Nicolette Semmelmeyer Creative | Home", "description": "Thoughtful design, websites, and practical business strategy for small businesses and creative ideas. Meet Nicolette Semmelmeyer Creative.", "isPartOf": {"@id": "https://nicolettesemmelmeyer.com/#website"}}]}</script><script src="/site-config.js" defer></script><script src="/analytics.js" defer></script></head>
+
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a><header>
+    <a class="logo-link" href="/">
+      <img src="/images\optimized-logo_header-01.webp" alt="Nicolette Semmelmeyer Creative logo" class="header-logo" width="1600" height="719" decoding="async">
+    </a>
+
+    <nav aria-label="Main navigation">
+      <a aria-current="page" href="/">Home</a>
+      <a href="/services">Services</a>
+      <a href="/portfolio">Portfolio</a>
+      <a href="/about">About</a>
+      <a href="/contact" data-track="contact_click">Contact</a>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <section class="hero home-hero">
+      <div class="hero-text">
+        <p class="eyebrow">Design • Websites • Business Strategy</p>
+        <h1>Bring me your messy idea. I will help make it make sense.</h1>
+        <p>
+          I help creative people, small business owners, and soon-to-launch dreamers turn ideas into clear brands,
+          simple websites, useful graphics, and practical next steps.
+        </p>
+
+        <div class="button-row">
+          <a class="button" href="/services">See How I Can Help</a>
+          <a class="button secondary-button" href="/portfolio">View My Work</a>
+        </div>
+      <p class="testimonial-jump"><a href="#testimonials-title">Read Danielle’s and Adele’s testimonials</a></p></div>
+
+      <div class="hero-artwork">
+        <div class="hero-logo-box">
+          <img src="/images\optimized-Personal_Site_Logo-02-01.webp" alt="Nicolette Semmelmeyer Creative main logo" class="hero-logo" width="1167" height="1600" decoding="async">
+        </div>
+        <a aria-label="Meet Nicolette" class="hero-portrait" href="/about">
+          <img src="/images\optimized-headshot.webp" alt="Nicolette Semmelmeyer in a mint arch with pink sparkles" width="768" height="960" decoding="async" fetchpriority="high">
+        </a>
+      </div>
+    </section>
+
+    <section class="intro-section fun-section accent-section">
+      <img src="/images\optimized-icon-sparkle.webp" alt="" class="section-icon site-icon" width="209" height="256" decoding="async" aria-hidden="true">
+      <p class="sticker">Idea person? Same.</p>
+      <h2>From idea spark to something real.</h2>
+      <p>
+        I love the early idea stage. The part where everything feels exciting, a little scattered, and full of possibility.
+        My strength is helping shape those ideas into something people can understand, trust, and actually use.
+      </p>
+    </section>
+
+<section class="idea-path-section">
+  <div class="idea-path-heading">
+    <p class="eyebrow">Choose your starting point</p>
+    <h2>What kind of help do you need?</h2>
+    <p>
+      You do not have to know the perfect answer yet. Pick the one that feels closest
+      and we can sort out the rest together.
+    </p>
+  </div>
+
+  <div class="idea-path-grid">
+    <article class="idea-path-card">
+      <div class="icon-badge"><img src="/images\optimized-icon-website.webp" alt="" width="256" height="249" decoding="async" aria-hidden="true" class="site-icon"></div>
+      <h3>I need a website</h3>
+      <p>
+        A clean place online where people can understand what you do and how to contact you.
+      </p>
+      <a href="/services">Explore website help</a>
+    </article>
+
+    <article class="idea-path-card mint-card">
+      <div class="icon-badge green-badge"><img src="/images\optimized-icon-branding.webp" alt="" width="208" height="256" decoding="async" aria-hidden="true" class="site-icon"></div>
+      <h3>I need brand direction</h3>
+      <p>
+        Colors, fonts, logo direction, and a visual style that finally feels like you.
+      </p>
+      <a href="/services">Explore brand basics</a>
+    </article>
+
+    <article class="idea-path-card">
+      <div class="icon-badge"><img src="/images\optimized-icon-graphics.webp" alt="" width="242" height="256" decoding="async" aria-hidden="true" class="site-icon"></div>
+      <h3>I need graphics</h3>
+      <p>
+        Flyers, social posts, business cards, or event pieces that look polished and clear.
+      </p>
+      <a href="/portfolio">See design examples</a>
+    </article>
+
+    <article class="idea-path-card mint-card">
+      <div class="icon-badge green-badge"><img src="/images\optimized-icon-lightbulb.webp" alt="" width="219" height="256" decoding="async" aria-hidden="true" class="site-icon"></div>
+      <h3>I have an idea</h3>
+      <p>
+        You are not sure what the next step is, but you know you want to make something real.
+      </p>
+      <a href="/contact" data-track="contact_click">Talk it through</a>
+    </article>
+  </div>
+</section>
+
+    <section class="cards-section">
+      <h2>What I can help with</h2>
+
+      <div class="card-grid">
+        <article class="card">
+          <div class="icon-badge small-badge"><img src="/images\optimized-icon-magic-wand.webp" alt="" width="162" height="256" decoding="async" aria-hidden="true" class="site-icon"></div>
+          <h3>Design</h3>
+          <p>
+            Flyers, business cards, social posts, event graphics, brand pieces, and visuals that feel polished.
+          </p>
+        </article>
+
+        <article class="card green-card">
+          <div class="icon-badge small-badge green-badge"><img src="/images\optimized-icon-website.webp" alt="" width="256" height="249" decoding="async" aria-hidden="true" class="site-icon"></div>
+          <h3>Websites</h3>
+          <p>
+            Clean, organized sites that tell people who you are, what you offer, and how to reach you.
+          </p>
+        </article>
+
+        <article class="card">
+          <div class="icon-badge small-badge"><img src="/images\optimized-icon-strategy.webp" alt="" width="256" height="202" decoding="async" aria-hidden="true" class="site-icon"></div>
+          <h3>Business Strategy</h3>
+          <p>
+            Help with audience, offers, pricing thoughts, planning, basic financial organization, and launch direction.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="bento-section">
+      <div class="bento-text">
+        <img src="/images\optimized-icon-heart.webp" alt="" class="dark-section-icon site-icon" width="253" height="256" decoding="async" aria-hidden="true">
+        <p class="eyebrow">A little creative, a little practical</p>
+        <h2>Pretty is great, but clear is better.</h2>
+        <p>
+          A brand, website, or flyer should look good, but it should also answer questions. I care about both sides:
+          the visual side and the strategy behind it.
+        </p>
+      </div>
+
+      <img src="/images\optimized-workspace.webp" alt="Creative workspace with computer and design tools" class="bento-img tall-img" width="1448" height="1086" decoding="async" loading="lazy">
+      <img src="/images\optimized-web-project.webp" alt="Website project displayed on a computer screen" class="bento-img" width="1600" height="900" decoding="async" loading="lazy">
+    </section>
+
+    <section class="process-section">
+      <h2>My simple process</h2>
+
+      <div class="process-grid">
+        <article>
+          <div class="icon-badge small-badge"><img src="/images\optimized-icon-chat.webp" alt="" width="244" height="256" decoding="async" aria-hidden="true" class="site-icon"></div>
+          <h3>Talk it out</h3>
+          <p>We start with the idea, the goal, and what feels confusing or unfinished.</p>
+        </article>
+
+        <article>
+          <div class="icon-badge small-badge green-badge"><img src="/images\optimized-icon-checklist.webp" alt="" width="203" height="256" decoding="async" aria-hidden="true" class="site-icon"></div>
+          <h3>Shape the plan</h3>
+          <p>We organize the message, visuals, audience, offer, and next best steps.</p>
+        </article>
+
+        <article>
+          <div class="icon-badge small-badge"><img src="/images\optimized-icon-magic-wand.webp" alt="" width="162" height="256" decoding="async" aria-hidden="true" class="site-icon"></div>
+          <h3>Create the pieces</h3>
+          <p>I help build the design, website, graphics, or strategy pieces you need next.</p>
+        </article>
+      </div>
+    </section>
+    <section class="testimonial-section" aria-labelledby="testimonials-title">
+      <p class="eyebrow">Testimonials</p>
+      <h2 id="testimonials-title">Thoughtful work, personal connections.</h2>
+      <div class="testimonial-grid">
+        <figure class="testimonial-card">
+          <blockquote><p>Nicolette brought my salon’s branding and website together in a way that feels personal and cohesive. From the business cards to the website, the details reflect Hair by Danielle and give me a consistent way to share my services and contact information. I appreciate the thought she put into connecting all the pieces.</p></blockquote>
+          <figcaption><strong>Danielle Rosemeyer</strong><span>Hair by Danielle Rosemeyer</span></figcaption>
+        </figure>
+        <figure class="testimonial-card">
+          <blockquote><p>Nicolette helped bring a thoughtful visual direction to Skincare by Adele, from the logo and brand details to the website. The colors and typography give the business a consistent feel, and the service information is organized clearly. The result gives me a foundation I can continue to build on.</p></blockquote>
+          <figcaption><strong>Adele</strong><span>Skincare by Adele</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+<section class="bottom-cta">
+      <p class="eyebrow">Have an idea?</p>
+      <h2>Let's talk it through and make the next step feel clearer.</h2>
+      <p>
+        Whether you need a website, branding help, graphics, or just someone to help organize the idea,
+        I would love to hear what you are working on.
+      </p>
+      <a class="button" href="/contact" data-track="contact_click">Start the Conversation</a>
+    </section>
+  </main>
+
+  <footer>
+    <img src="/images\optimized-circle_logo.webp" alt="NS logo mark" class="footer-logo" width="242" height="256" decoding="async" loading="lazy">
+    <p>Nicolette Semmelmeyer Creative</p>
+    <p>design • websites • business strategy</p>
+  <div class="footer-links"><a href="/privacy.html">Privacy</a><a href="/terms.html">Website terms</a><button class="privacy-choice-button" type="button" data-privacy-choices="">Privacy choices</button></div></footer>
+</body>
 </html>
