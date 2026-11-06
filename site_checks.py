@@ -8,7 +8,7 @@ from xml.etree import ElementTree
 import argparse, hashlib, json, re, shutil, tempfile, zipfile
 
 ROOT=Path(__file__).resolve().parent
-PAGES=['index.html','about.html','services.html','portfolio.html','contact.html','privacy.html','terms.html','404.html']
+PAGES=['index.html','about.html','services.html','portfolio.html','contact.html','privacy.html','terms.html','client-login.html','404.html']
 PUBLIC_FILES=PAGES+['robots.txt','sitemap.xml','_headers','analytics.js','site-config.js','contact.js','site-foundation.css']
 class Page(HTMLParser):
     def __init__(self,text):
