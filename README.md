@@ -1,2 +1,1 @@
-# nicolettesemmelmeyer.com
-Personal Brand site
+# NS Creative website 
