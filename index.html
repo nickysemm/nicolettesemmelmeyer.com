@@ -12,6 +12,41 @@
   <link rel="stylesheet" href="./styles/style.css">
 <meta name="description" content="Thoughtful design, websites, and practical business strategy for small businesses and creative ideas. Meet Nicolette Semmelmeyer Creative.">
 <link rel="icon" href="images/circle_logo.png" type="image/png">
+<style id="home-personality-styles">
+  /* Layer the portrait over the original arch logo without cropping either asset. */
+  .home-hero { grid-template-columns: minmax(0, 1.15fr) minmax(300px, 410px); gap: clamp(32px, 5vw, 72px); }
+  .hero-artwork { position: relative; isolation: isolate; width: 100%; max-width: 410px; aspect-ratio: 4 / 5; justify-self: center; }
+  .hero-artwork .hero-logo-box { position: absolute; top: 3%; right: 4%; width: 73%; max-width: none; padding: 12px; transform: rotate(5deg); z-index: 1; }
+  .hero-portrait { position: absolute; left: 4%; bottom: 4%; z-index: 2; display: block; width: 65%; padding: 7px; background: var(--white); border: 1px solid var(--soft-pink); border-radius: 12px; box-shadow: 0 16px 32px rgb(51 39 42 / 15%); transform: rotate(-8deg); }
+  .hero-portrait img { width: 100%; height: auto; aspect-ratio: auto; object-fit: contain; border-radius: 6px; }
+  .hero-portrait:focus-visible { outline-offset: 7px; }
+  @media (max-width: 800px) {
+    .home-hero { grid-template-columns: 1fr; gap: 24px; }
+    .hero-artwork { max-width: 360px; margin-block: 8px 20px; }
+  }
+  @media (max-width: 480px) {
+    .hero-artwork { max-width: 300px; }
+    .hero-portrait { transform: rotate(-6deg); }
+    .hero-artwork .hero-logo-box { transform: rotate(4deg); }
+  }
+
+  .testimonial-section { margin: 44px 0; padding: 42px; border: 2px solid var(--soft-pink); border-radius: 30px; background: var(--white); text-align: center; }
+  .testimonial-section[hidden] { display: none; }
+  .testimonial-status { max-width: 660px; margin: 0 auto 24px; font-size: .88rem; }
+  .testimonial-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .testimonial-card { display: flex; flex-direction: column; margin: 0; padding: 28px; border: 1px solid var(--soft-pink); border-radius: 22px; background: var(--background); text-align: left; }
+  .testimonial-card:nth-child(even) { background: var(--mint); border-color: var(--green); }
+  .testimonial-card blockquote { margin: 0 0 24px; }
+  .testimonial-card blockquote p { margin: 0; }
+  .testimonial-card figcaption { margin-top: auto; font-size: .85rem; }
+  .testimonial-card figcaption strong, .testimonial-card figcaption span { display: block; }
+  .testimonial-card figcaption strong { color: var(--headline); }
+  @media (max-width: 700px) {
+    .testimonial-grid { grid-template-columns: 1fr; }
+    .testimonial-section { padding: 28px 20px; }
+    .testimonial-card { padding: 24px; }
+  }
+</style>
 </head>
 
 <body>
@@ -45,8 +80,13 @@
         </div>
       </div>
 
-      <div class="hero-logo-box">
-        <img src="images/Personal_Site_Logo-02-01.png" alt="Nicolette Semmelmeyer Creative main logo" class="hero-logo" width="4476" height="6135" decoding="async">
+      <div class="hero-artwork">
+        <div class="hero-logo-box">
+          <img src="images/Personal_Site_Logo-02-01.png" alt="Nicolette Semmelmeyer Creative main logo" class="hero-logo" width="4476" height="6135" decoding="async">
+        </div>
+        <a href="about.html" class="hero-portrait" aria-label="Meet Nicolette">
+          <img src="images/headshot.png" alt="Nicolette Semmelmeyer in a mint arch with pink sparkles" width="2000" height="2500" decoding="async" fetchpriority="high">
+        </a>
       </div>
     </section>
 
@@ -177,6 +217,21 @@
         </article>
       </div>
     </section>
+    <section class="testimonial-section" aria-labelledby="testimonials-title">
+      <p class="eyebrow">Testimonials</p>
+      <h2 id="testimonials-title">Thoughtful work, personal connections.</h2>
+      <div class="testimonial-grid">
+        <figure class="testimonial-card">
+          <blockquote><p>Nicolette brought my salon’s branding and website together in a way that feels personal and cohesive. From the business cards to the website, the details reflect Hair by Danielle and give me a consistent way to share my services and contact information. I appreciate the thought she put into connecting all the pieces.</p></blockquote>
+          <figcaption><strong>Danielle Rosemeyer</strong><span>Hair by Danielle Rosemeyer</span></figcaption>
+        </figure>
+        <figure class="testimonial-card">
+          <blockquote><p>Nicolette helped bring a thoughtful visual direction to Skincare by Adele, from the logo and brand details to the website. The colors and typography give the business a consistent feel, and the service information is organized clearly. The result gives me a foundation I can continue to build on.</p></blockquote>
+          <figcaption><strong>Adele</strong><span>Skincare by Adele</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
 <section class="bottom-cta">
       <p class="eyebrow">Have an idea?</p>
       <h2>Let's talk it through and make the next step feel clearer.</h2>
