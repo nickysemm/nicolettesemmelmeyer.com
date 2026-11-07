@@ -71,3 +71,6 @@ test('failed delivery keeps the message and never records a successful lead', as
   assert(f.status.textContent.includes('could not confirm delivery'));
   assert.equal(f.button.disabled, false);
 });
+
+// Include client-area checks in the existing CI command.
+require("./portal-tests.cjs");

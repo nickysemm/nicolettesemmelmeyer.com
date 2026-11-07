@@ -28,8 +28,11 @@
     .page-hero .button-row, .bottom-cta .button-row { justify-content: center; }
     .process-grid article { align-items: flex-start; }
   </style>
-  <script src="/site-config.js" defer></script>
-  <script src="/analytics.js" defer></script>
+  <meta name="referrer" content="no-referrer">
+  <link rel="stylesheet" href="/portal.css">
+  <script src="/portal-supabase-2.119.0.js" defer></script>
+  <script src="/portal-config.js" defer></script>
+  <script src="/portal.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -47,81 +50,64 @@
     </nav>
   </header>
 
-  <main id="main-content">
-    <section class="page-hero accent-section">
-      <img src="/images/optimized-icon-checklist.webp" alt="" class="section-icon site-icon" width="203" height="256" decoding="async" aria-hidden="true">
-      <p class="eyebrow">Client login</p>
-      <h1>Your project files, in one private place.</h1>
-      <p>Log in to send me logos, photos, writing, and anything else your project needs. Everything stays in your own folder, and only you and I can see it.</p>
-      <div class="button-row">
-        <a class="button" id="portal-login" href="https://drive.google.com/drive/shared-with-me" rel="noopener">Log in with Google</a>
-        <a class="button secondary-button" href="mailto:hello@nicolettesemmelmeyer.com?subject=Client%20portal%20access">Can't log in? Email me</a>
-      </div>
-      <p class="pricing-note">New client? I will email you a Google Drive invitation when your project starts. You will need a Google account for that email address. It is free to create, even if your email is not Gmail.</p>
-    </section>
-
-    <section class="process-section" aria-labelledby="how-heading">
-      <h2 id="how-heading">How uploading works</h2>
-      <div class="process-grid">
-        <article>
-          <p class="price-label">Step 1</p>
-          <h3>Sign in with Google</h3>
-          <p>Use the email address I invited. If it does not have a Google account yet, you can create one for free.</p>
-        </article>
-        <article>
-          <p class="price-label">Step 2</p>
-          <h3>Open your project folder</h3>
-          <p>Click Shared with me, then open the folder with your name on it. You will only see your own.</p>
-        </article>
-        <article>
-          <p class="price-label">Step 3</p>
-          <h3>Upload your files</h3>
-          <p>Drag files into the matching folder (logos, photos, written content, or other), then send me a quick note.</p>
-        </article>
-      </div>
-    </section>
-
-    <section class="faq-section" aria-labelledby="send-heading">
-      <h2 id="send-heading">What to send, and what to keep out</h2>
-      <div class="faq-grid">
-        <article class="faq-card">
-          <h3>Helpful to upload</h3>
-          <ul>
-            <li>Logos and brand files (AI, EPS, SVG, PNG, PDF)</li>
-            <li>Photos, ideally the largest original JPG or PNG</li>
-            <li>Written content for your site or design (Word, Google Doc, or PDF)</li>
-            <li>Colors, fonts, or examples you like</li>
-            <li>Anything that shows your idea, even if it is rough</li>
-          </ul>
-          <p class="skill-note">Tip: add your business name to each file name, like YourBusiness-logo.png, so everything stays easy to find.</p>
-        </article>
-        <article class="faq-card">
-          <h3>Please do not upload</h3>
-          <ul>
-            <li>Passwords or login details</li>
-            <li>Social Security or government ID numbers</li>
-            <li>Bank account or credit card information</li>
-            <li>Anything private that your project does not need</li>
-          </ul>
-          <p class="skill-note">If I need access to an account, such as your domain or hosting, I will ask for it in a safe way.</p>
-        </article>
-      </div>
-    </section>
-
-    <section class="bottom-cta">
-      <h2>Something not working?</h2>
-      <p>Large files, a locked account, or not sure where something goes? Send me a note and I will sort it out.</p>
-      <div class="button-row">
-        <a class="button" href="mailto:hello@nicolettesemmelmeyer.com?subject=Client%20portal%20help">Email Nicolette</a>
-      </div>
-    </section>
-  </main>
+  <main id="main-content" class="portal-shell">
+  <div class="portal-intro">
+    <p class="eyebrow">Your client area</p>
+    <h1>A little space for your next big thing.</h1>
+    <p>Share your project materials, find the latest drafts, and download your finished files. All in one place, just for you and Nicolette.</p>
+  </div>
+  <p id="portal-status" class="portal-status" role="status" aria-live="polite" aria-atomic="true"></p>
+  <section id="login-panel" class="portal-card portal-login-card" aria-labelledby="sign-in-title">
+    <div class="portal-security"><span class="portal-symbol" aria-hidden="true">✧</span> Your private project space</div>
+    <h2 id="sign-in-title">Welcome back.</h2>
+    <p>Enter the email address Nicolette invited. We’ll email you a private sign-in link, so there’s no password to remember.</p>
+    <form id="login-form">
+      <label for="login-email">Your email address</label>
+      <input id="login-email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com">
+      <div class="portal-actions"><button class="button" id="send-link" type="submit">Email my sign-in link</button></div>
+    </form>
+    <p class="portal-note">Access is by invitation. Each client can see only their own projects. Your session ends when you close this browser tab.</p>
+    <p class="portal-help"><a class="portal-contact" href="mailto:hello@nicolettesemmelmeyer.com?subject=Client%20area%20help">Need a hand signing in?</a></p>
+    <noscript><p class="portal-error-box">Please enable JavaScript to use the private client area, or email Nicolette for another way to share your files.</p></noscript>
+  </section>
+  <section id="dashboard" hidden aria-label="Your private dashboard">
+    <div class="portal-topbar"><p>Signed in as <strong id="signed-in-email"></strong></p><button class="button secondary-button" id="sign-out" type="button">Sign out</button></div>
+    <p id="no-projects" class="portal-empty" hidden></p>
+    <details id="admin-tools" class="portal-card portal-admin" hidden>
+      <summary>Studio tools · Create a client project</summary>
+      <p class="portal-note">Create the project first. Then send the client an invitation from that project when you are ready.</p>
+      <form id="project-form">
+        <label for="new-client-name">Client name</label><input id="new-client-name" required maxlength="120" autocomplete="off">
+        <label for="new-client-email">Client email</label><input id="new-client-email" type="email" required maxlength="254" autocomplete="off">
+        <label for="new-project-title">Project name</label><input id="new-project-title" required maxlength="120" placeholder="Brand and website" autocomplete="off">
+        <div class="portal-actions"><button class="button" id="create-project" type="submit">Create private project</button></div>
+      </form>
+    </details>
+    <div class="portal-layout">
+      <aside aria-label="Projects"><h2>Your projects</h2><div id="project-menu" class="project-menu"></div></aside>
+      <section id="project-detail" class="portal-card" hidden aria-labelledby="project-heading">
+        <h2 id="project-heading" class="portal-project-title">Choose a project</h2><p id="project-client" class="portal-note"></p>
+        <div class="portal-actions"><button class="portal-link-button" id="refresh-files" type="button">Refresh files</button><button class="portal-link-button" id="invite-client" type="button" hidden>Send client invitation</button><button class="portal-link-button" id="archive-project" type="button" hidden>Archive project</button></div>
+        <p id="files-empty" class="portal-empty">Loading files…</p><ul id="file-list" class="portal-files" aria-label="Project files"></ul>
+        <div id="upload-zone" class="portal-upload">
+          <h3>Add your project materials</h3>
+          <p class="portal-note">Photos, logos, PDFs, Office documents, design files, and ZIPs. Up to 50 MB per file. Please don’t upload passwords, payment details, or sensitive identity documents.</p>
+          <form id="upload-form">
+            <div id="upload-destination-label" hidden><label for="upload-destination">Share as</label><select id="upload-destination"><option value="uploads">Client uploads</option><option value="review">For review</option><option value="final">Final files</option></select></div>
+            <label for="project-files">Choose files</label><input id="project-files" type="file" multiple required accept=".jpg,.jpeg,.png,.webp,.gif,.heic,.heif,.tif,.tiff,.pdf,.txt,.csv,.zip,.ai,.eps,.psd,.doc,.docx,.xls,.xlsx,.ppt,.pptx">
+            <div class="portal-actions"><button class="button" id="upload-files" type="submit">Upload files</button></div>
+          </form>
+        </div>
+      </section>
+    </div>
+  </section>
+</main>
 
   <footer>
     <img src="/images/optimized-circle_logo.webp" alt="NS logo mark" class="footer-logo" width="242" height="256" decoding="async" loading="lazy">
     <p>Nicolette Semmelmeyer Creative</p>
     <p>design • websites • business strategy</p>
-    <div class="footer-links"><a href="/privacy.html">Privacy</a><a href="/terms.html">Website terms</a><button class="privacy-choice-button" type="button" data-privacy-choices="">Privacy choices</button></div>
-  </footer>
+    <div class="footer-links"><a href='/privacy'>Privacy</a><a href='/terms'>Website terms</a></div>
+  <p><a href="/client-login">Client area</a></p></footer>
 </body>
 </html>

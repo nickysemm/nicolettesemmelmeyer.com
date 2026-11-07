@@ -8,8 +8,8 @@ from xml.etree import ElementTree
 import argparse, hashlib, json, re, shutil, tempfile, zipfile
 
 ROOT=Path(__file__).resolve().parent
-PAGES=['index.html','about.html','services.html','portfolio.html','contact.html','privacy.html','terms.html','client-login.html','404.html']
-PUBLIC_FILES=PAGES+['robots.txt','sitemap.xml','_headers','analytics.js','site-config.js','contact.js','site-foundation.css']
+PAGES=['index.html','about.html','services.html','portfolio.html','contact.html','privacy.html','terms.html','404.html','client-login.html']
+PUBLIC_FILES=PAGES+['robots.txt','sitemap.xml','_headers','analytics.js','site-config.js','contact.js','site-foundation.css','portal.css','portal.js','portal-config.js','portal-supabase-2.119.0.js','portal-supabase-LICENSE.txt']
 class Page(HTMLParser):
     def __init__(self,text):
         super().__init__(convert_charrefs=True);self.tags=[];self.current=None;self.json=[];self.headings=0;self.feed(text)
@@ -42,6 +42,9 @@ def check(root=ROOT):
                 if url.path=='/':target=root/'index.html'
                 if not target.suffix and not target.exists():target=target.with_suffix('.html')
                 require(target.exists(),name+': broken local path '+value)
+        if name=='client-login.html':
+            require('/analytics.js' not in text,name+': private area must not load analytics')
+            continue
         require('src="/analytics.js"' in text and 'src="/site-config.js"' in text,name+': analytics loader missing')
         require(any(t=='button' and 'data-privacy-choices' in a for t,a in doc.tags),name+': privacy settings unavailable')
     index=(root/'index.html').read_text(encoding='utf-8');doc=Page(index)
@@ -69,13 +72,16 @@ def build(preview=False):
         require(child.resolve().is_relative_to(target.resolve()),'Unsafe build path')
         if child.is_dir():shutil.rmtree(child)
         else:child.unlink()
-    for name in PUBLIC_FILES:shutil.copyfile(ROOT/name,target/name)
+    for name in PUBLIC_FILES:
+        (target/name).parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(ROOT/name,target/name)
     for directory in ['styles','images']:shutil.copytree(ROOT/directory,target/directory)
     if preview:
         for path in target.glob('*.html'):
             text=path.read_text(encoding='utf-8').replace('</head>','<meta name="robots" content="noindex, nofollow"></head>')
             path.write_text(text,encoding='utf-8')
         (target/'site-config.js').write_text('window.NS_SITE = Object.freeze({ analyticsId: "" });\n',encoding='utf-8')
+        (target/'portal-config.js').write_text('window.NS_PORTAL = null;\n',encoding='utf-8')
         with (target/'_headers').open('a',encoding='utf-8') as stream:stream.write('\n/*\n  X-Robots-Tag: noindex, nofollow\n')
     print('Built public output at dist/. Analytics is '+('disabled in this preview.' if preview else 'consent-gated in production.'))
 
@@ -89,7 +95,7 @@ def restore_check():
         restored=target/'restored'
         with zipfile.ZipFile(archive) as backup:backup.extractall(restored)
         for path in files:require(hashlib.sha256(path.read_bytes()).digest()==hashlib.sha256((restored/path.relative_to(ROOT/'dist')).read_bytes()).digest(),'Restored file differs')
-    print('PASS: built-site backup was restored to a separate directory and every file hash matched. No database exists on this site.')
+    print('PASS: built-site backup restored and every file hash matched. Supabase project data and private files need separate backups.')
 
 def smoke(base):
     base=base.rstrip('/')
