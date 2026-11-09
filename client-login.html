@@ -18,12 +18,12 @@
   <meta property="og:title" content="Nicolette Semmelmeyer Creative | Client Login">
   <meta property="og:description" content="Log in to your private client portal to upload files and follow your project with Nicolette Semmelmeyer Creative.">
   <meta property="og:url" content="https://nicolettesemmelmeyer.com/client-login">
-  <meta property="og:image" content="https://nicolettesemmelmeyer.com/images/logo_header-01.png">
+  <meta property="og:image" content="https://nicolettesemmelmeyer.com/images/ns-logo-social.png">
   <meta property="og:image:alt" content="Nicolette Semmelmeyer Creative — design, websites, and business strategy">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Nicolette Semmelmeyer Creative | Client Login">
   <meta name="twitter:description" content="Log in to your private client portal to upload files and follow your project with Nicolette Semmelmeyer Creative.">
-  <meta name="twitter:image" content="https://nicolettesemmelmeyer.com/images/logo_header-01.png">
+  <meta name="twitter:image" content="https://nicolettesemmelmeyer.com/images/ns-logo-social.png">
   <style>
     .page-hero .button-row, .bottom-cta .button-row { justify-content: center; }
     .process-grid article { align-items: flex-start; }
@@ -38,7 +38,7 @@
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header>
     <a class="logo-link" href="/">
-      <img src="/images/optimized-logo_header-01.webp" alt="Nicolette Semmelmeyer Creative logo" class="header-logo" width="1600" height="719" decoding="async">
+      <img src="/images/ns-logo-pink.webp" alt="Nicolette Semmelmeyer Creative logo" class="header-logo" width="1200" height="431" decoding="async">
     </a>
     <nav aria-label="Main navigation">
       <a href="/">Home</a>
@@ -54,7 +54,7 @@
   <div class="portal-intro">
     <p class="eyebrow">Your client area</p>
     <h1>A little space for your next big thing.</h1>
-    <p>Share your project materials, find the latest drafts, and download your finished files. All in one place, just for you and Nicolette.</p>
+    <p>Share project materials, find the latest drafts, download finished files, and pay project invoices. All in one place, just for you and Nicolette.</p>
   </div>
   <p id="portal-status" class="portal-status" role="status" aria-live="polite" aria-atomic="true"></p>
   <section id="login-panel" class="portal-card portal-login-card" aria-labelledby="sign-in-title">
@@ -88,6 +88,23 @@
       <section id="project-detail" class="portal-card" hidden aria-labelledby="project-heading">
         <h2 id="project-heading" class="portal-project-title">Choose a project</h2><p id="project-client" class="portal-note"></p>
         <div class="portal-actions"><button class="portal-link-button" id="refresh-files" type="button">Refresh files</button><button class="portal-link-button" id="invite-client" type="button" hidden>Send client invitation</button><button class="portal-link-button" id="archive-project" type="button" hidden>Archive project</button></div>
+        <section id="project-payments" class="portal-payments" aria-labelledby="project-payments-heading" hidden>
+          <h3 id="project-payments-heading">Project payments</h3>
+          <p id="payments-note" class="portal-note">Open your invoice to see the amount, check its status, or pay securely through Stripe.</p>
+          <div id="payment-actions" class="portal-actions" hidden>
+            <a id="deposit-invoice" class="button secondary-button" target="_blank" rel="noopener noreferrer" hidden>View or pay deposit (opens in a new tab)</a>
+            <a id="balance-invoice" class="button secondary-button" target="_blank" rel="noopener noreferrer" hidden>View or pay final balance (opens in a new tab)</a>
+          </div>
+          <form id="payment-form" hidden>
+            <p class="portal-note">Create each invoice in <a href="https://dashboard.stripe.com/invoices" target="_blank" rel="noopener noreferrer">Stripe (opens in a new tab)</a>, then paste its hosted invoice link here. Leave a field blank to hide that invoice from this project.</p>
+            <label for="deposit-invoice-url">Deposit invoice link</label>
+            <input id="deposit-invoice-url" type="url" maxlength="2048" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://invoice.stripe.com/i/…">
+            <label for="balance-invoice-url">Final balance invoice link</label>
+            <input id="balance-invoice-url" type="url" maxlength="2048" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://invoice.stripe.com/i/…">
+            <div class="portal-actions"><button class="button" id="save-invoices" type="submit">Save invoice links</button></div>
+            <p class="portal-note">Saving shares the links with the signed-in client for this project. It does not send email. To cancel or check payment, use Stripe.</p>
+          </form>
+        </section>
         <p id="files-empty" class="portal-empty">Loading files…</p><ul id="file-list" class="portal-files" aria-label="Project files"></ul>
         <div id="upload-zone" class="portal-upload">
           <h3>Add your project materials</h3>

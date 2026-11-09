@@ -71,6 +71,10 @@ Visit https://nicolettesemmelmeyer.com/client-login. Studio administrator: `hell
 5. As the studio, use **Share as → For review / Final files** when uploading drafts or deliverables.
 6. **Archive project** closes client access without deleting files; reopening restores it. Already issued download links expire within 60 seconds.
 
+In **Project payments**, paste a separate Stripe hosted invoice URL for the deposit or final balance and save. The links appear only for members of the active project. Create and manage invoices, payment status, and receipts in Stripe. Clearing a field or archiving a project hides its link in the portal. If a customer already has the Stripe URL, manage or void the invoice in Stripe itself. Keep invoice links out of GitHub and logs.
+
+`portal-payment-safeguards.sql` adds the invoice fields and upload rules to the initial schema. Apply it through the hosted migration workflow before releasing the corresponding portal code.
+
 `portal-config.js` contains only the public project URL/key. The service-role key stays in the Supabase Edge Function environment and must never go into GitHub or a browser. `portal-invite.ts` verifies the caller's identity and studio role itself before reading the saved project recipient and sending any invitation. Its gateway JWT check is disabled because the function validates modern tokens using Auth; it does not allow unauthenticated invitations.
 
 `portal-schema.sql` is the initial schema already applied to the hosted project. Do not re-run it against a populated project. Migrations are tracked in Supabase. `portal-policy-tests.sql` uses synthetic claims and transactional fixture metadata to verify database policies, then rolls back every fixture. It must be run only against a known test-safe project. It is not an end-to-end login or mail-delivery test. The initial tests ran before any real client project was added.

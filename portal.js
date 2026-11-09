@@ -4,10 +4,15 @@
   const $ = id => document.getElementById(id);
   const status = (message, error = false) => { $('portal-status').textContent = message; $('portal-status').dataset.error = String(error); };
   const allowed = /\.(jpe?g|png|webp|gif|heic|heif|tiff?|pdf|txt|csv|zip|ai|eps|psd|docx?|xlsx?|pptx?)$/i;
-  const cleanName = name => name.normalize('NFKC').replace(/[^a-zA-Z0-9._ -]/g, '_').replace(/^\.+/, '').slice(-120) || 'file';
+  const cleanName = name => name.normalize('NFKC').replace(/[^a-zA-Z0-9._ -]/g, '_').slice(-120);
+  const invoicePattern = /^https:\/\/(?:invoice\.stripe\.com\/i\/|pay\.stripe\.com\/invoice\/)[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+(?:\?[-A-Za-z0-9._~%=&+]*)?$/;
+  const isInvoice = value => typeof value === 'string' && value.length <= 2048 && value === value.trim() && invoicePattern.test(value);
+  const paymentFields = ['deposit', 'balance'];
+  const projectColumns = 'id,title,client_name,client_email,status,created_at,deposit_invoice_url,balance_invoice_url';
   const sizeText = bytes => bytes < 1048576 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
   const displayName = name => name.replace(/^[0-9a-f-]{36}--/i, '');
-  let client, user, admin = false, projects = [], selected = null, loading = false, authGeneration = 0;
+  let client, user, admin = false, projects = [], selected = null, loading = false, mutation = false, authGeneration = 0;
+  const isCurrent = (generation, project) => !!user && generation === authGeneration && selected?.id === project.id;
   function busy(button, active, label) { button.disabled = active; if (label) button.textContent = label; }
   function fail(error, fallback) {
     // Avoid logging private file paths, client names, email addresses or auth tokens.
@@ -17,10 +22,28 @@
   function clearPrivateView() {
     user = null; admin = false; projects = []; selected = null;
     $('project-menu').replaceChildren(); $('file-list').replaceChildren();
-    $('project-heading').textContent = 'Choose a project'; $('project-client').textContent = '';
+    $('project-heading').textContent = 'Choose a project'; $('project-client').textContent = ''; $('signed-in-email').textContent = '';
+    renderPayments(null);
     $('project-detail').hidden = true; $('admin-tools').hidden = true;
     $('dashboard').hidden = true; $('login-panel').hidden = false;
     $('upload-form').reset(); $('project-form').reset();
+  }
+  function renderPayments(project) {
+    const canEdit = !!project && admin;
+    let hasInvoice = false;
+    for (const field of paymentFields) {
+      const value = project?.[field + '_invoice_url'];
+      const link = $(field + '-invoice');
+      const visible = project?.status === 'active' && isInvoice(value);
+      if (visible) link.setAttribute('href', value); else link.removeAttribute('href');
+      link.hidden = !visible;
+      $(field + '-invoice-url').value = canEdit && isInvoice(value) ? value : '';
+      hasInvoice ||= visible;
+    }
+    $('project-payments').hidden = !canEdit && !hasInvoice;
+    $('payment-actions').hidden = !hasInvoice;
+    $('payments-note').hidden = !hasInvoice;
+    $('payment-form').hidden = !canEdit;
   }
   function renderProjects() {
     $('project-menu').replaceChildren();
@@ -36,7 +59,7 @@
   }
   async function loadProjects() {
     const generation = authGeneration;
-    const result = await client.from('portal_projects').select('id,title,client_name,client_email,status,created_at').order('created_at', { ascending: false });
+    const result = await client.from('portal_projects').select(projectColumns).order('created_at', { ascending: false });
     if (result.error) throw result.error;
     if (generation !== authGeneration || !user) return;
     projects = result.data; renderProjects();
@@ -65,9 +88,9 @@
             try {
               const result = await client.storage.from(cfg.bucket).createSignedUrl(`${project.id}/${folder}/${file.name}`, 60, { download: displayName(file.name) });
               if (result.error) throw result.error;
-              if (!user || generation !== authGeneration) return;
+              if (!isCurrent(generation, project)) return;
               const link = document.createElement('a'); link.href = result.data.signedUrl; link.rel = 'noopener noreferrer'; link.referrerPolicy = 'no-referrer'; link.download = displayName(file.name); link.click(); status('Your download is starting.');
-            } catch (error) { fail(error, 'The download could not start. Please refresh the files and try again.'); }
+            } catch (error) { if (isCurrent(generation, project)) fail(error, 'The download could not start. Please refresh the files and try again.'); }
             finally { busy(download, false); }
           });
           row.append(detail, download); $('file-list').append(row);
@@ -79,19 +102,25 @@
     $('files-empty').hidden = count > 0; $('files-empty').textContent = 'No files here yet. You can add your project materials below.';
   }
   async function openProject(project) {
-    if (loading) return;
+    if (loading || mutation) return;
+    const generation = authGeneration;
+    if (selected?.id !== project.id) $('upload-form').reset();
     loading = true; selected = project; renderProjects();
     $('project-heading').textContent = project.title; $('project-client').textContent = admin ? `${project.client_name} · ${project.client_email}` : 'Files shared between you and Nicolette';
-    $('project-detail').hidden = false; $('invite-client').hidden = !admin; $('archive-project').hidden = !admin;
+    $('project-detail').hidden = false; $('invite-client').hidden = !admin || project.status !== 'active'; $('archive-project').hidden = !admin;
     $('archive-project').textContent = project.status === 'active' ? 'Archive project' : 'Reopen project';
     $('upload-zone').hidden = project.status !== 'active'; $('upload-destination-label').hidden = !admin;
     $('upload-destination').disabled = !admin;
-    try { await loadFiles(); status(''); } catch (error) { fail(error, 'Files could not be loaded. Please try refreshing.'); }
+    renderPayments(project);
+    try { await loadFiles(); if (isCurrent(generation, project)) status(''); }
+    catch (error) { if (isCurrent(generation, project)) fail(error, 'Files could not be loaded. Please try refreshing.'); }
     finally { loading = false; }
   }
-  async function signedIn(session) {
+  async function signedIn(session, event) {
+    if (event === 'SIGNED_IN' && session?.user?.id && session.user.id === user?.id && session.user.email === user?.email && !$('dashboard').hidden) return;
     const generation = ++authGeneration;
-    if (!session) { clearPrivateView(); return; }
+    clearPrivateView();
+    if (!session) return;
     const { data, error } = await client.auth.getUser();
     if (generation !== authGeneration) return;
     if (error || !data.user) { clearPrivateView(); status('Please request a new sign-in link.', true); return; }
@@ -112,7 +141,7 @@
     if (!cfg || !window.supabase) { status('The client area could not load. Please refresh, or email Nicolette for help.', true); $('send-link').disabled = true; return; }
     client = window.supabase.createClient(cfg.url, cfg.publishableKey, { auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     // Auth callbacks schedule work after the library finishes updating the session.
-    client.auth.onAuthStateChange((event, session) => { if (['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED'].includes(event)) setTimeout(() => signedIn(session), 0); });
+    client.auth.onAuthStateChange((event, session) => { if (['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED'].includes(event)) setTimeout(() => signedIn(session, event), 0); });
     $('login-form').addEventListener('submit', async event => {
       event.preventDefault(); const button = $('send-link'); const email = $('login-email').value.trim().toLowerCase();
       busy(button, true, 'Sending…'); status('Requesting your private sign-in link…');
@@ -129,12 +158,41 @@
       if (result.error) status('Local sign-out could not finish. Close this tab to clear the session.', true); else status('You are signed out.');
     });
     $('refresh-files').addEventListener('click', async () => { if (selected) await openProject(selected); });
+    $('payment-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!admin || !selected || loading || mutation) return;
+      const project = selected; const generation = authGeneration;
+      const links = Object.fromEntries(paymentFields.map(field => [field + '_invoice_url', $(field + '-invoice-url').value.trim() || null]));
+      if (Object.values(links).some(value => value && !isInvoice(value))) {
+        status('Paste the hosted invoice link copied from Stripe, or leave the field blank.', true); return;
+      }
+      if (links.deposit_invoice_url && links.deposit_invoice_url === links.balance_invoice_url) {
+        status('Use a different Stripe invoice for the deposit and final balance, or leave one field blank.', true); return;
+      }
+      if (Object.keys(links).every(key => (project[key] ?? null) === links[key])) return;
+      if (project.status === 'active' && !window.confirm('Save these invoice settings for this client project? Saving does not send an email.')) return;
+      const button = $('save-invoices');
+      mutation = true; busy(button, true, 'Saving…');
+      for (const field of paymentFields) $(field + '-invoice-url').disabled = true;
+      try {
+        const { data, error } = await client.from('portal_projects').update(links).eq('id', project.id).select(projectColumns).single();
+        if (error) throw error;
+        if (!isCurrent(generation, project)) return;
+        projects = projects.map(item => item.id === project.id ? data : item); selected = data;
+        renderPayments(data); status('Invoice links saved.');
+      } catch (error) { if (isCurrent(generation, project)) fail(error, 'Invoice links could not be saved. Please try again.'); }
+      finally {
+        mutation = false; busy(button, false, 'Save invoice links');
+        for (const field of paymentFields) $(field + '-invoice-url').disabled = false;
+      }
+    });
     $('upload-form').addEventListener('submit', async event => {
       event.preventDefault(); const files = [...$('project-files').files]; const project = selected;
-      if (!user || !project || !files.length) return;
-      if (files.some(file => file.size > cfg.maxBytes || !allowed.test(file.name))) { status('Please choose a supported file type, with each file no larger than 50 MB.', true); return; }
+      if (!user || !project || project.status !== 'active' || loading || mutation || !files.length) return;
+      if (files.some(file => file.size <= 0 || file.size > cfg.maxBytes || !allowed.test(file.name))) { status('Please choose supported files between 1 byte and 50 MB each.', true); return; }
       const folder = admin ? $('upload-destination').value : 'uploads'; const button = $('upload-files'); const generation = authGeneration;
-      busy(button, true, 'Uploading…'); let completed = 0;
+      mutation = true; busy(button, true, 'Uploading…'); let completed = 0;
+      $('project-files').disabled = true; $('upload-destination').disabled = true;
       try {
         for (const file of files) {
           if (!user || generation !== authGeneration) throw Error('Signed out');
@@ -143,12 +201,23 @@
           const { error } = await client.storage.from(cfg.bucket).upload(path, file, { upsert: false, cacheControl: '0', contentType: file.type || 'application/octet-stream' });
           if (error) throw error; completed++;
         }
-        $('upload-form').reset(); await loadFiles(); status(`${completed} file${completed === 1 ? '' : 's'} uploaded successfully.`);
-      } catch (error) { fail(error, `${completed} of ${files.length} files uploaded. The remaining files could not be uploaded. Refresh the file list before retrying to avoid duplicates.`); }
-      finally { busy(button, false, 'Upload files'); }
+        if (!isCurrent(generation, project)) return;
+        $('upload-form').reset();
+        try { await loadFiles(); }
+        catch (error) { if (isCurrent(generation, project)) fail(error, 'Your files were uploaded, but the list could not refresh. Use “Refresh files” to see them.'); return; }
+        if (isCurrent(generation, project)) status(`${completed} file${completed === 1 ? '' : 's'} uploaded successfully.`);
+      } catch (error) {
+        if (!isCurrent(generation, project)) return;
+        if (completed) $('project-files').value = '';
+        fail(error, `${completed} of ${files.length} files uploaded. Refresh the file list, then choose only the files that are missing.`);
+      }
+      finally {
+        mutation = false; busy(button, false, 'Upload files');
+        $('project-files').disabled = false; $('upload-destination').disabled = !admin;
+      }
     });
     $('project-form').addEventListener('submit', async event => {
-      event.preventDefault(); if (!admin) return; const button = $('create-project'); busy(button, true, 'Creating…');
+      event.preventDefault(); if (!admin || loading || mutation) return; const button = $('create-project'); busy(button, true, 'Creating…');
       try {
         const result = await client.from('portal_projects').insert({ title: $('new-project-title').value.trim(), client_name: $('new-client-name').value.trim(), client_email: $('new-client-email').value.trim().toLowerCase() }).select().single();
         if (result.error) throw result.error;
@@ -157,18 +226,29 @@
       finally { busy(button, false, 'Create private project'); }
     });
     $('invite-client').addEventListener('click', async () => {
-      if (!admin || !selected || !window.confirm(`Send a private sign-in invitation to ${selected.client_email}?`)) return;
+      if (!admin || selected?.status !== 'active' || loading || mutation || $('invite-client').disabled || !window.confirm(`Send a private sign-in invitation to ${selected.client_email}?`)) return;
       const button = $('invite-client'); busy(button, true, 'Sending…');
       try { await invite(selected); status('Client invitation sent.'); }
       catch (error) { fail(error, 'The invitation could not be sent. The project is saved; check the email sender settings before trying again.'); }
       finally { busy(button, false, 'Send client invitation'); }
     });
     $('archive-project').addEventListener('click', async () => {
-      if (!admin || !selected) return; const active = selected.status === 'active';
+      if (!admin || !selected || loading || mutation) return;
+      const project = selected; const generation = authGeneration; const active = project.status === 'active';
       if (!window.confirm(active ? 'Archive this project? The client will lose access; files will be retained.' : 'Reopen this project and restore client access?')) return;
-      const result = await client.from('portal_projects').update({ status: active ? 'archived' : 'active' }).eq('id', selected.id).select().single();
-      if (result.error) { fail(result.error, 'The project could not be updated.'); return; }
-      await loadProjects(); await openProject(result.data); status(active ? 'Project archived. Client access is closed.' : 'Project reopened.');
+      const button = $('archive-project');
+      mutation = true; busy(button, true);
+      let updated;
+      try {
+        const { data, error } = await client.from('portal_projects').update({ status: active ? 'archived' : 'active' }).eq('id', project.id).select(projectColumns).single();
+        if (error) throw error;
+        updated = data;
+      } catch (error) { if (isCurrent(generation, project)) fail(error, 'The project could not be updated.'); }
+      finally { mutation = false; busy(button, false); }
+      if (!updated || !isCurrent(generation, project)) return;
+      projects = projects.map(item => item.id === project.id ? updated : item);
+      await openProject(updated);
+      if (isCurrent(generation, updated)) status(active ? 'Project archived. Client access is closed.' : 'Project reopened.');
     });
   }
   init().catch(() => status('The client area could not start. Please refresh or email Nicolette.', true));
