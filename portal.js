@@ -9,6 +9,7 @@
   const isInvoice = value => typeof value === 'string' && value.length <= 2048 && value === value.trim() && invoicePattern.test(value);
   const driveFolderPattern = new RegExp("^https://drive[.]google[.]com/drive/(?:u/[0-9]+/)?folders/[A-Za-z0-9_-]+(?:[?][A-Za-z0-9._~%=&+-]+)?$");
   const isDriveFolder = value => typeof value === 'string' && value.length <= 2048 && value === value.trim() && driveFolderPattern.test(value);
+  let renderReviews = () => {};
   let renderAdditionalInvite = () => {};
   let renderDriveLink = () => {};
   const paymentFields = ['deposit', 'balance'];
@@ -32,6 +33,7 @@
     renderPayments(null);
     renderDriveLink(null);
     renderAdditionalInvite(null);
+    void renderReviews(null);
     $('project-detail').hidden = true; $('admin-tools').hidden = true;
     $('dashboard').hidden = true; $('login-panel').hidden = false;
     $('upload-form').reset(); $('project-form').reset();
@@ -140,6 +142,7 @@
     renderPayments(project);
     renderDriveLink(project);
     renderAdditionalInvite(project);
+    void renderReviews(project);
     try { await loadFiles(); if (isCurrent(generation, project)) status(''); }
     catch (error) { if (isCurrent(generation, project)) fail(error, 'Files could not be loaded. Please try refreshing.'); }
     finally { loading = false; }
@@ -302,11 +305,195 @@
       }
     });
   }
+
+  function setupReviews() {
+    const section = document.createElement('section');
+    const heading = document.createElement('h3');
+    const list = document.createElement('ul');
+    const message = document.createElement('p');
+    heading.textContent = 'Review and approval';
+    const publishForm = document.createElement('form');
+    const titleLabel = document.createElement('label');
+    const titleInput = document.createElement('input');
+    const fileLabel = document.createElement('label');
+    const filePicker = document.createElement('select');
+    const driveLabel = document.createElement('label');
+    const driveInput = document.createElement('input');
+    const publishButton = document.createElement('button');
+    const drivePattern = new RegExp('^https://drive[.]google[.]com/file/d/[A-Za-z0-9_-]+/view(?:[?][A-Za-z0-9._~%=&+-]+)?$');
+    titleLabel.textContent = 'Review title';
+    titleInput.required = true;
+    titleInput.maxLength = 160;
+    titleLabel.append(titleInput);
+    fileLabel.textContent = 'File already uploaded to For review';
+    fileLabel.append(filePicker);
+    driveLabel.textContent = 'Google Drive file link (for files over 50 MB)';
+    driveInput.type = 'url';
+    driveInput.maxLength = 2048;
+    driveLabel.append(driveInput);
+    publishButton.type = 'submit';
+    publishButton.textContent = 'Publish review item';
+    publishForm.append(titleLabel, fileLabel, driveLabel, publishButton);
+    section.append(heading, publishForm, message, list);
+    $('upload-zone').before(section);
+    let request = 0;
+    renderReviews = async project => {
+      const current = ++request;
+      const generation = authGeneration;
+      const active = () => current === request && isCurrent(generation, project);
+      section.hidden = !project;
+      publishForm.hidden = !project || !admin || project.status !== 'active';
+      publishForm.reset();
+      const empty = document.createElement('option');
+      empty.value = '';
+      empty.textContent = 'Choose an uploaded file';
+      filePicker.replaceChildren(empty);
+      list.replaceChildren();
+      message.textContent = '';
+      if (!project) return;
+      if (!publishForm.hidden) {
+        void (async () => {
+          try {
+            let offset = 0;
+            while (active()) {
+              const { data: files, error } = await client.storage.from(cfg.bucket)
+                .list(`${project.id}/review`, { limit: 100, offset, sortBy: { column: 'name', order: 'asc' } });
+              if (!active() || error) return;
+              for (const file of files) {
+                if (!file.id) continue;
+                const option = document.createElement('option');
+                option.value = file.name;
+                option.textContent = displayName(file.name);
+                filePicker.append(option);
+              }
+              if (files.length < 100) return;
+              offset += files.length;
+            }
+          } catch {
+            if (active()) status('The review file picker could not load.', true);
+          }
+        })();
+      }
+      try {
+        const { data, error } = await client.from('portal_review_items')
+          .select('id,title,object_name,drive_url,portal_review_responses(decision,note,responder_email,responded_at)')
+          .eq('project_id', project.id).order('published_at', { ascending: false });
+        if (!active()) return;
+        if (error) throw error;
+        message.textContent = data.length ? '' : 'No files have been sent for review.';
+        for (const item of data) {
+          const row = document.createElement('li');
+          const title = document.createElement('strong');
+          title.textContent = item.title;
+          row.append(title);
+          const open = document.createElement('button');
+          open.type = 'button';
+          open.textContent = item.drive_url ? 'Open in Google Drive' : 'Download file';
+          open.addEventListener('click', async () => {
+            if (!active()) return;
+            if (item.drive_url) {
+              if (/^https:\/\/drive[.]google[.]com\/file\/d\/[A-Za-z0-9_-]+\/view(?:[?][A-Za-z0-9._~%=&+-]+)?$/.test(item.drive_url)) {
+                window.open(item.drive_url, '_blank', 'noopener,noreferrer');
+              }
+              return;
+            }
+            const { data: file, error: fileError } = await client.storage.from(cfg.bucket)
+              .createSignedUrl(`${project.id}/review/${item.object_name}`, 60, { download: true });
+            if (!active()) return;
+            if (fileError) { status('The review file could not be downloaded.', true); return; }
+            const link = document.createElement('a');
+            link.href = file.signedUrl;
+            link.rel = 'noopener noreferrer';
+            link.click();
+          });
+          row.append(open);
+          const responses = item.portal_review_responses;
+          for (const response of responses) {
+            const record = document.createElement('p');
+            const decision = response.decision === 'approved' ? 'Approved' : 'Changes requested';
+            record.textContent = `${response.responder_email} · ${decision} · ${new Date(response.responded_at).toLocaleString()}${response.note ? ' · ' + response.note : ''}`;
+            row.append(record);
+          }
+          if (!admin && project.status === 'active' && !responses.length) {
+            const form = document.createElement('form');
+            const label = document.createElement('label');
+            const note = document.createElement('textarea');
+            const approve = document.createElement('button');
+            const changes = document.createElement('button');
+            label.textContent = 'Change request note';
+            note.maxLength = 4000;
+            label.append(note);
+            approve.type = changes.type = 'submit';
+            approve.textContent = 'Approve';
+            changes.textContent = 'Request changes';
+            form.append(label, approve, changes);
+            form.addEventListener('submit', async event => {
+              event.preventDefault();
+              if (!active() || mutation || !event.submitter) return;
+              const feedback = event.submitter === changes ? note.value.trim() : null;
+              if (feedback === '') { status('Add a note describing the changes you need.', true); note.focus(); return; }
+              if (!window.confirm(`Record your decision for “${item.title}”?`)) return;
+              mutation = true;
+              approve.disabled = changes.disabled = true;
+              try {
+                const { error: responseError } = await client.from('portal_review_responses').insert({
+                  review_id: item.id, decision: feedback ? 'changes_requested' : 'approved', note: feedback
+                });
+                if (responseError) throw responseError;
+                if (active()) { status('Review response saved.'); void renderReviews(project); }
+              } catch (responseError) {
+                if (active()) fail(responseError, 'Your response could not be saved. Refresh to check for an existing response.');
+              } finally {
+                mutation = false;
+                approve.disabled = changes.disabled = false;
+              }
+            });
+            row.append(form);
+          }
+          list.append(row);
+        }
+      } catch (error) {
+        if (active()) message.textContent = 'Review items could not be loaded. Refresh to try again.';
+      }
+    };
+    publishForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!admin || selected?.status !== 'active' || loading || mutation) return;
+      const project = selected;
+      const generation = authGeneration;
+      const title = titleInput.value.trim();
+      const objectName = filePicker.value || null;
+      const driveUrl = driveInput.value.trim() || null;
+      if (!title || (!!objectName === !!driveUrl) || (driveUrl && !drivePattern.test(driveUrl))) {
+        status('Enter a title and choose one uploaded file or paste a Google Drive file link.', true);
+        return;
+      }
+      mutation = true;
+      busy(publishButton, true, 'Publishing…');
+      try {
+        const { error } = await client.from('portal_review_items').insert({
+          project_id: project.id, title, object_name: objectName, drive_url: driveUrl
+        });
+        if (error) throw error;
+        if (isCurrent(generation, project)) {
+          status('Review item published.');
+          void renderReviews(project);
+        }
+      } catch (error) {
+        if (isCurrent(generation, project)) fail(error, 'The review item could not be published.');
+      } finally {
+        mutation = false;
+        busy(publishButton, false, 'Publish review item');
+      }
+    });
+    void renderReviews(null);
+  }
   async function init() {
     if (!cfg || !window.supabase) { status('The client area could not load. Please refresh, or email Nicolette for help.', true); $('send-link').disabled = true; return; }
     client = window.supabase.createClient(cfg.url, cfg.publishableKey, { auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     setupDriveLinks();
     setupAdditionalInvite();
+    setupReviews();
     // Auth callbacks schedule work after the library finishes updating the session.
     client.auth.onAuthStateChange((event, session) => { if (['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED'].includes(event)) setTimeout(() => signedIn(session, event), 0); });
     $('login-form').addEventListener('submit', async event => {
@@ -400,6 +587,7 @@
         $('upload-form').reset();
         try { await loadFiles(); }
         catch (error) { if (isCurrent(generation, project)) fail(error, 'Your files were uploaded, but the list could not refresh. Use “Refresh files” to see them.'); return; }
+        if (folder === review && isCurrent(generation, project)) void renderReviews(project);
         if (isCurrent(generation, project)) status(`${completed} file${completed === 1 ? '' : 's'} uploaded successfully.`);
       } catch (error) {
         if (!isCurrent(generation, project)) return;
