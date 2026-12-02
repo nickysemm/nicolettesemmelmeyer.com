@@ -73,6 +73,16 @@ Visit https://nicolettesemmelmeyer.com/client-login. Studio administrator: `hell
 
 In **Project payments**, paste a separate Stripe hosted invoice URL for the deposit or final balance and save. The links appear only for members of the active project. Create and manage invoices, payment status, and receipts in Stripe. Clearing a field or archiving a project hides its link in the portal. If a customer already has the Stripe URL, manage or void the invoice in Stripe itself. Keep invoice links out of GitHub and logs.
 
+For in-portal card payment, create and finalize a USD invoice in Stripe with **Send invoice** collection and card payments enabled. Use the same customer email in Stripe and the portal. The portal verifies the signed-in project's saved link, then uses the invoice's existing Stripe payment intent and amount due. The Stripe invoice link still works for other payment methods, partially paid invoices, and invoices the portal cannot match.
+
+Set these Netlify environment variables in the Functions scope. Use separate values per context and redeploy after changes.
+
+- `STRIPE_CHECKOUT_KEY`: a restricted Stripe key with **Customers: Read** and **Invoices: Read**. Set it as a secret with a live value for Production and a sandbox value for a test context.
+- `STRIPE_PUBLISHABLE_KEY`: the publishable key from the same Stripe account and mode.
+- `PORTAL_SUPABASE_KEY`: the public publishable or legacy anon key for the existing Supabase project, matching `portal-config.js`. The function uses the signed-in client's token and existing project access rules.
+
+Before releasing, verify in Stripe sandbox that a signed-in client can pay their assigned invoice and that Stripe marks that same invoice paid. Never test with a real charge without explicit approval.
+
 `portal-payment-safeguards.sql` adds the invoice fields and upload rules to the initial schema. Apply it through the hosted migration workflow before releasing the corresponding portal code.
 
 `portal-config.js` contains only the public project URL/key. The service-role key stays in the Supabase Edge Function environment and must never go into GitHub or a browser. `portal-invite.ts` verifies the caller's identity and studio role itself before reading the saved project recipient and sending any invitation. Its gateway JWT check is disabled because the function validates modern tokens using Auth; it does not allow unauthenticated invitations.

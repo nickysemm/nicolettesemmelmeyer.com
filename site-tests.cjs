@@ -75,3 +75,4 @@ test('failed delivery keeps the message and never records a successful lead', as
 // Include client-area checks in the existing CI command.
 require("./portal-tests.cjs");
 require('./portal-tests.cjs');
+require('./checkout-tests.cjs');

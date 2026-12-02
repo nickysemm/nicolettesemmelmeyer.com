@@ -9,7 +9,7 @@ import argparse, hashlib, json, re, shutil, tempfile, zipfile
 
 ROOT=Path(__file__).resolve().parent
 PAGES=['index.html','about.html','services.html','portfolio.html','contact.html','privacy.html','terms.html','404.html','client-login.html']
-PUBLIC_FILES=PAGES+['robots.txt','sitemap.xml','_headers','analytics.js','site-config.js','contact.js','site-foundation.css','portal.css','portal.js','portal-config.js','portal-supabase-2.119.0.js','portal-supabase-LICENSE.txt']
+PUBLIC_FILES=PAGES+['robots.txt','sitemap.xml','_headers','analytics.js','site-config.js','contact.js','checkout.js','site-foundation.css','portal.css','portal.js','portal-config.js','portal-supabase-2.119.0.js','portal-supabase-LICENSE.txt']
 class Page(HTMLParser):
     def __init__(self,text):
         super().__init__(convert_charrefs=True);self.tags=[];self.current=None;self.json=[];self.headings=0;self.feed(text)
@@ -57,10 +57,10 @@ def check(root=ROOT):
     require(re.search(r'analyticsId:\s*"G-[A-Z0-9]+"',config),'A real GA4 measurement ID is required')
     ElementTree.parse(root/'sitemap.xml')
     # Scan source text for common private-key and token formats; never print a matching value.
-    patterns=[r'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----',r'gh[pousr]_[A-Za-z0-9]{36,}',r'github_pat_[A-Za-z0-9_]{50,}',r'AKIA[0-9A-Z]{16}',r'sk_live_[A-Za-z0-9]{20,}']
+    patterns=[r'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----',r'gh[pousr]_[A-Za-z0-9]{36,}',r'github_pat_[A-Za-z0-9_]{50,}',r'AKIA[0-9A-Z]{16}',r'(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{20,}']
     for path in root.rglob('*'):
         if not path.is_file() or any(p in ['.git','dist','node_modules'] for p in path.relative_to(root).parts):continue
-        if path.suffix not in ['.html','.js','.css','.py','.md','.yml','.toml','.json']:continue
+        if path.suffix not in ['.html','.js','.mjs','.css','.py','.md','.yml','.toml','.json']:continue
         text=path.read_text(encoding='utf-8',errors='ignore')
         require(not any(re.search(p,text) for p in patterns),'Possible secret detected in '+str(path.relative_to(root))+'; inspect locally before publishing')
     print('PASS: local links, page metadata, visible approved testimonials, configured GA4, JSON-LD, sitemap, and current-source secret scan.')
