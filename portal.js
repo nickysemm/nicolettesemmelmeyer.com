@@ -310,6 +310,16 @@
     });
   }
 
+  async function notifyStudioDecision(project, kind, itemId) {
+    try {
+      const { data, error } = await client.functions.invoke('portal-notify', {
+        body: { projectId: project.id, kind, itemId }
+      });
+      return !error && (data?.sent === true || data?.alreadyClaimed === true);
+    } catch {
+      return false;
+    }
+  }
   async function notifyPublished(project, kind, items) {
     try {
       const { data, error } = await client.functions.invoke('portal-notify', {
@@ -502,7 +512,8 @@
                   review_id: item.id, decision: feedback ? 'changes_requested' : 'approved', note: feedback
                 });
                 if (responseError) throw responseError;
-                if (active()) { status('Review response saved.'); void renderReviews(project); }
+                const notified = await notifyStudioDecision(project, 'decision_review', item.id);
+                if (active()) { status(notified ? 'Review response saved.' : 'Review response saved. The studio email could not be confirmed.'); void renderReviews(project); }
               } catch (responseError) {
                 if (active()) fail(responseError, 'Your response could not be saved. Refresh to check for an existing response.');
               } finally {
@@ -755,7 +766,8 @@
                   invoice: invoice.id, response: feedback ? 'changes_requested' : 'approved', feedback
                 });
                 if (decisionError) throw decisionError;
-                if (active()) { status('Invoice decision saved.'); void renderInvoiceReview(project); }
+                const notified = await notifyStudioDecision(project, 'decision_invoice', invoice.id);
+                if (active()) { status(notified ? 'Invoice decision saved.' : 'Invoice decision saved. The studio email could not be confirmed.'); void renderInvoiceReview(project); }
               } catch (decisionError) {
                 if (active()) fail(decisionError, 'The decision could not be saved. Refresh to check for an updated invoice.');
               } finally { mutation = false; approve.disabled = changes.disabled = false; }
