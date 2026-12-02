@@ -9,6 +9,7 @@
   const isInvoice = value => typeof value === 'string' && value.length <= 2048 && value === value.trim() && invoicePattern.test(value);
   const driveFolderPattern = new RegExp("^https://drive[.]google[.]com/drive/(?:u/[0-9]+/)?folders/[A-Za-z0-9_-]+(?:[?][A-Za-z0-9._~%=&+-]+)?$");
   const isDriveFolder = value => typeof value === 'string' && value.length <= 2048 && value === value.trim() && driveFolderPattern.test(value);
+  let refreshNotifications = () => {};
   let renderInvoiceReview = () => {};
   let renderReviews = () => {};
   let renderAdditionalInvite = () => {};
@@ -550,6 +551,7 @@
         if (isCurrent(generation, project)) {
           status(notification);
           void renderReviews(project);
+          refreshNotifications();
         }
       } catch (error) {
         if (isCurrent(generation, project)) fail(error, 'The review item could not be published.');
@@ -607,7 +609,58 @@
     const notice = element('p');
     const troubleshooting = element('details');
     troubleshooting.append(element('summary', 'Email troubleshooting'), checkEmail);
-    section.append(heading, form, notice, rows, troubleshooting);
+    const history = element('details');
+    const historyStatus = element('p');
+    const historyRows = element('ul');
+    history.append(element('summary', 'Notification history'), historyStatus, historyRows);
+    let historyRequest = 0;
+    async function loadNotificationHistory(project) {
+      if (!admin || !project || !history.open) return;
+      const request = ++historyRequest;
+      const generation = authGeneration;
+      const active = () => request === historyRequest && isCurrent(generation, project);
+      historyStatus.textContent = 'Loading notification history…';
+      historyRows.replaceChildren();
+      try {
+        const { data, error } = await client.rpc('portal_notification_history', { project: project.id });
+        if (!active()) return;
+        if (error || !Array.isArray(data)) throw error || Error('Invalid notification history');
+        historyStatus.textContent = data.length ? 'Accepted means Zoho accepted the email for sending.' : 'No tracked notifications for this project yet.';
+        const labels = { sending: 'Sending', accepted: 'Accepted by Zoho', failed: 'Failed', unknown: 'Outcome unknown' };
+        for (const delivery of data) {
+          const row = element('li');
+          row.append(element('span', delivery.recipient + ' · ' + (delivery.kind === 'invoice' ? 'Invoice approval' : 'File review') +
+            ' · ' + labels[delivery.state] + ' · ' + new Date(delivery.updated_at).toLocaleString() + ' · Attempts: ' + delivery.attempts));
+          if (delivery.state === 'failed' && project.status === 'active') {
+            const retry = element('button', 'Retry email');
+            retry.type = 'button';
+            retry.addEventListener('click', async () => {
+              if (!active() || mutation || !window.confirm('Retry this notification to ' + delivery.recipient + '?')) return;
+              mutation = true;
+              busy(retry, true, 'Retrying…');
+              try {
+                const { error, data } = await client.functions.invoke('portal-notify', { body: { kind: 'retry', deliveryId: delivery.id } });
+                if (active()) status(data?.sent === 1 && !error ? 'Zoho accepted the retried email.' : 'The retry did not confirm a send. Check notification history.', !!error || data?.sent !== 1);
+              } catch { if (active()) status('The retry could not be confirmed. Check notification history.', true); }
+              finally {
+                mutation = false;
+                busy(retry, false, 'Retry email');
+                if (active()) void loadNotificationHistory(project);
+              }
+            });
+            row.append(retry);
+          }
+          historyRows.append(row);
+        }
+      } catch { if (active()) historyStatus.textContent = 'Could not load notification history.'; }
+    }
+    const refreshHistory = element('button', 'Refresh notification history');
+    refreshHistory.type = 'button';
+    refreshHistory.addEventListener('click', () => void loadNotificationHistory(selected));
+    history.append(refreshHistory);
+    history.addEventListener('toggle', () => void loadNotificationHistory(selected));
+    refreshNotifications = () => void loadNotificationHistory(selected);
+    section.append(heading, form, notice, rows, history, troubleshooting);
     $('upload-zone').before(section);
     let request = 0;
     renderInvoiceReview = async project => {
@@ -615,6 +668,11 @@
       const generation = authGeneration;
       const active = () => request === current && isCurrent(generation, project);
       form.hidden = !admin || project?.status !== 'active';
+      history.hidden = !admin || !project;
+      history.open = false;
+      historyRequest++;
+      historyRows.replaceChildren();
+      historyStatus.textContent = '';
       troubleshooting.hidden = !admin || !project;
       troubleshooting.open = false;
       section.hidden = !project;
