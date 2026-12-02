@@ -602,10 +602,12 @@
       } finally { busy(checkEmail, false, 'Check Zoho connection'); }
     });
     form.append(label('Invoice type', kind), label('Invoice PDF uploaded to For review', pdf),
-      label('Stripe invoice link (visible after approval)', stripe), publish, checkEmail);
+      label('Stripe invoice link (visible after approval)', stripe), publish);
     const rows = element('div');
     const notice = element('p');
-    section.append(heading, form, notice, rows);
+    const troubleshooting = element('details');
+    troubleshooting.append(element('summary', 'Email troubleshooting'), checkEmail);
+    section.append(heading, form, notice, rows, troubleshooting);
     $('upload-zone').before(section);
     let request = 0;
     renderInvoiceReview = async project => {
@@ -613,6 +615,8 @@
       const generation = authGeneration;
       const active = () => request === current && isCurrent(generation, project);
       form.hidden = !admin || project?.status !== 'active';
+      troubleshooting.hidden = !admin || !project;
+      troubleshooting.open = false;
       section.hidden = !project;
       rows.replaceChildren();
       notice.textContent = '';
