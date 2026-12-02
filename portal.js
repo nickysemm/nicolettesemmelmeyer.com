@@ -11,6 +11,7 @@
   const isDriveFolder = value => typeof value === 'string' && value.length <= 2048 && value === value.trim() && driveFolderPattern.test(value);
   let refreshNotifications = () => {};
   let renderInvoiceReview = () => {};
+  let showLatestUpload = () => {};
   let renderReviews = () => {};
   let renderAdditionalInvite = () => {};
   let renderDriveLink = () => {};
@@ -98,6 +99,8 @@
   async function loadFiles() {
     const project = selected; const generation = authGeneration;
     if (!project) return;
+    showLatestUpload(null);
+    let latestUpload = null;
     $('file-list').replaceChildren(); $('files-empty').textContent = 'Loading files…'; $('files-empty').hidden = false;
     const sections = [['uploads', 'Client uploads'], ['review', 'For review'], ['final', 'Final files']];
     let count = 0;
@@ -109,6 +112,7 @@
         if (generation !== authGeneration || selected?.id !== project.id) return;
         for (const file of data.filter(item => item.id && item.metadata)) {
           count++;
+          if (folder === 'uploads' && (!latestUpload || new Date(file.created_at) > new Date(latestUpload.created_at))) latestUpload = file;
           const row = document.createElement('li'); const detail = document.createElement('div');
           const name = document.createElement('span'); name.className = 'portal-file-name'; name.textContent = displayName(file.name);
           const info = document.createElement('span'); info.className = 'portal-file-info'; info.textContent = `${label} · ${sizeText(Number(file.metadata.size) || 0)} · ${new Date(file.created_at).toLocaleDateString()}`;
@@ -130,6 +134,7 @@
         offset += data.length;
       }
     }
+    showLatestUpload(latestUpload);
     $('files-empty').hidden = count > 0; $('files-empty').textContent = 'No files here yet. You can add your project materials below.';
   }
   async function openProject(project) {
@@ -267,6 +272,26 @@
         for (const member of data) {
           const row = document.createElement('li');
           row.textContent = `${member.email} · Invited: ${formatDate(member.invited_at)} · Last sign-in: ${formatDate(member.last_sign_in_at)}`;
+          if (member.email !== project.client_email) {
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.textContent = 'Remove access';
+            remove.setAttribute('aria-label', 'Remove access for ' + member.email);
+            remove.addEventListener('click', async () => {
+              if (!admin || mutation || !isCurrent(generation, project)) return;
+              if (!window.confirm('Remove ' + member.email + ' from this project?')) return;
+              mutation = true;
+              busy(remove, true, 'Removing…');
+              try {
+                const { data: removed, error } = await client.rpc('portal_remove_project_member', { project: project.id, member_email: member.email });
+                if (error || removed !== true) throw error || Error('Member not removed');
+                if (isCurrent(generation, project)) { status('Project access removed.'); renderAdditionalInvite(project); }
+              } catch (error) {
+                if (isCurrent(generation, project)) fail(error, 'Project access could not be removed.');
+              } finally { mutation = false; busy(remove, false, 'Remove access'); }
+            });
+            row.append(' ', remove);
+          }
           roster.append(row);
         }
       } catch {
@@ -339,6 +364,20 @@
     const list = document.createElement('ul');
     const message = document.createElement('p');
     heading.textContent = 'Review and approval';
+    const activity = document.createElement('p');
+    const latest = document.createElement('p');
+    showLatestUpload = file => {
+      latest.textContent = file ? 'Latest upload to Client uploads: ' + displayName(file.name) + ' · ' + new Date(file.created_at).toLocaleString() : '';
+    };
+    const revision = document.createElement('select');
+    const revisionLabel = document.createElement('label');
+    revisionLabel.textContent = 'Replace a review item (optional, one file per revision)';
+    revisionLabel.append(revision);
+    const history = document.createElement('details');
+    const historySummary = document.createElement('summary');
+    historySummary.textContent = 'Previous review versions';
+    const historyList = document.createElement('ul');
+    history.append(historySummary, historyList);
     const publishForm = document.createElement('form');
     const titleLabel = document.createElement('label');
     const titleInput = document.createElement('input');
@@ -397,8 +436,8 @@
     driveLabel.append(driveInput);
     publishButton.type = 'submit';
     publishButton.textContent = 'Publish files for review';
-    publishForm.append(fileLabel, titleLabel, driveLabel, extraLinks, addLink, publishButton);
-    section.append(heading, publishForm, message, list);
+    publishForm.append(fileLabel, titleLabel, driveLabel, extraLinks, addLink, revisionLabel, publishButton);
+    section.append(heading, activity, latest, publishForm, message, list, history);
     $('upload-zone').before(section);
     let request = 0;
     renderReviews = async project => {
@@ -409,6 +448,15 @@
       publishForm.hidden = !project || !admin || project.status !== 'active';
       publishForm.reset();
       resetDriveRows();
+      const newItem = document.createElement('option');
+      newItem.value = '';
+      newItem.textContent = 'Publish as new';
+      revision.replaceChildren(newItem);
+      history.hidden = true;
+      history.open = false;
+      historyList.replaceChildren();
+      activity.textContent = '';
+      if (!project) showLatestUpload(null);
       uploadedFiles.length = 0;
       filePicker.replaceChildren();
       if (!publishForm.hidden) filePicker.textContent = 'Loading uploaded files…';
@@ -448,15 +496,34 @@
       }
       try {
         const { data, error } = await client.from('portal_review_items')
-          .select('id,title,object_name,drive_url,portal_review_responses(decision,note,responder_email,responded_at)')
+          .select('id,title,object_name,drive_url,supersedes,portal_review_responses(decision,note,responder_email,responded_at)')
           .eq('project_id', project.id).order('published_at', { ascending: false });
         if (!active()) return;
         if (error) throw error;
         message.textContent = data.length ? '' : 'No files have been sent for review.';
+        const superseded = new Set(data.map(item => item.supersedes).filter(Boolean));
+        const counts = { awaiting: 0, changes: 0, approved: 0 };
+        let latestResponse = null;
         for (const item of data) {
+          const isPrevious = superseded.has(item.id);
+          const responses = item.portal_review_responses;
+          for (const response of responses) {
+            if (!latestResponse || new Date(response.responded_at) > new Date(latestResponse.responded_at)) latestResponse = response;
+          }
+          if (!isPrevious) {
+            if (responses.some(response => response.decision === 'changes_requested')) counts.changes++;
+            else if (responses.some(response => response.decision === 'approved')) counts.approved++;
+            else counts.awaiting++;
+            if (!publishForm.hidden) {
+              const option = document.createElement('option');
+              option.value = item.id;
+              option.textContent = item.title;
+              revision.append(option);
+            }
+          }
           const row = document.createElement('li');
           const title = document.createElement('strong');
-          title.textContent = item.title;
+          title.textContent = item.title + (isPrevious ? ' (previous version)' : item.supersedes ? ' (revised)' : '');
           row.append(title);
           const open = document.createElement('button');
           open.type = 'button';
@@ -479,14 +546,13 @@
             link.click();
           });
           row.append(open);
-          const responses = item.portal_review_responses;
           for (const response of responses) {
             const record = document.createElement('p');
             const decision = response.decision === 'approved' ? 'Approved' : 'Changes requested';
             record.textContent = `${response.responder_email} · ${decision} · ${new Date(response.responded_at).toLocaleString()}${response.note ? ' · ' + response.note : ''}`;
             row.append(record);
           }
-          if (!admin && project.status === 'active' && !responses.length) {
+          if (!admin && project.status === 'active' && !isPrevious && !responses.length) {
             const form = document.createElement('form');
             const label = document.createElement('label');
             const note = document.createElement('textarea');
@@ -523,8 +589,12 @@
             });
             row.append(form);
           }
-          list.append(row);
+          (isPrevious ? historyList : list).append(row);
         }
+        history.hidden = !superseded.size;
+        activity.textContent = 'Awaiting review: ' + counts.awaiting + ' · Changes requested: ' + counts.changes + ' · Approved: ' + counts.approved +
+          (latestResponse ? ' · Latest response: ' + new Date(latestResponse.responded_at).toLocaleString() : '') +
+          (!admin && counts.awaiting ? ' · Next step: review the files awaiting your response.' : '');
       } catch (error) {
         if (active()) message.textContent = 'Review items could not be loaded. Refresh to try again.';
       }
@@ -551,6 +621,10 @@
       if (!items.length || items.length > 20) {
         status('Select or add between 1 and 20 files for this review email.', true);
         return;
+      }
+      if (revision.value) {
+        if (items.length !== 1) { status('Select one file when publishing a revised version.', true); return; }
+        items[0].supersedes = revision.value;
       }
       if (!window.confirm('Publish these review items and email the project members?')) return;
       mutation = true;
@@ -885,6 +959,8 @@
       if (!user || !project || project.status !== 'active' || loading || mutation || !files.length) return;
       if (files.some(file => file.size <= 0 || file.size > cfg.maxBytes || !allowed.test(file.name))) { status('Please choose supported files between 1 byte and 50 MB each.', true); return; }
       const folder = admin ? $('upload-destination').value : 'uploads'; const button = $('upload-files'); const generation = authGeneration;
+      const clientUpload = !admin;
+      const uploadedIds = [];
       mutation = true; busy(button, true, 'Uploading…'); let completed = 0;
       $('project-files').disabled = true; $('upload-destination').disabled = true;
       try {
@@ -892,8 +968,10 @@
           if (!user || generation !== authGeneration) throw Error('Signed out');
           status(`Uploading ${completed + 1} of ${files.length}: ${file.name}`);
           const path = `${project.id}/${folder}/${crypto.randomUUID()}--${cleanName(file.name)}`;
-          const { error } = await client.storage.from(cfg.bucket).upload(path, file, { upsert: false, cacheControl: '0', contentType: file.type || 'application/octet-stream' });
-          if (error) throw error; completed++;
+          const { data, error } = await client.storage.from(cfg.bucket).upload(path, file, { upsert: false, cacheControl: '0', contentType: file.type || 'application/octet-stream' });
+          if (error) throw error;
+          if (clientUpload && data?.id) uploadedIds.push(data.id);
+          completed++;
         }
         if (!isCurrent(generation, project)) return;
         $('upload-form').reset();
@@ -910,6 +988,18 @@
         fail(error, `${completed} of ${files.length} files uploaded. Refresh the file list, then choose only the files that are missing.`);
       }
       finally {
+        if (clientUpload && uploadedIds.length && isCurrent(generation, project)) {
+          try {
+            for (let offset = 0; offset < uploadedIds.length; offset += 100) {
+              const { data, error } = await client.functions.invoke('portal-notify', {
+                body: { projectId: project.id, kind: 'client_upload', items: uploadedIds.slice(offset, offset + 100) }
+              });
+              if (error || (!data?.sent && !data?.alreadyClaimed)) throw error || Error('Upload notification not sent');
+            }
+          } catch {
+            if (isCurrent(generation, project) && completed === files.length) status('Files uploaded. The studio email could not be confirmed.');
+          }
+        }
         mutation = false; busy(button, false, 'Upload files');
         $('project-files').disabled = false; $('upload-destination').disabled = !admin;
       }
