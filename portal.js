@@ -319,9 +319,45 @@
     const filePicker = document.createElement('select');
     const driveLabel = document.createElement('label');
     const driveInput = document.createElement('input');
+    const extraLinks = document.createElement('div');
+    const addLink = document.createElement('button');
+    const additionalFiles = [];
+    addLink.type = 'button';
+    addLink.textContent = 'Add another Google Drive file';
+    function resetDriveRows() {
+      additionalFiles.length = 0;
+      extraLinks.replaceChildren();
+    }
+    addLink.addEventListener('click', () => {
+      if (additionalFiles.length >= 19) return;
+      const row = document.createElement('div');
+      const nameLabel = document.createElement('label');
+      const urlLabel = document.createElement('label');
+      const name = document.createElement('input');
+      const url = document.createElement('input');
+      const remove = document.createElement('button');
+      nameLabel.textContent = 'File name';
+      urlLabel.textContent = 'Google Drive file link';
+      name.maxLength = 160;
+      url.type = 'url';
+      url.maxLength = 2048;
+      remove.type = 'button';
+      remove.textContent = 'Remove file';
+      nameLabel.append(name);
+      urlLabel.append(url);
+      row.append(nameLabel, urlLabel, remove);
+      const entry = { name, url };
+      additionalFiles.push(entry);
+      remove.addEventListener('click', () => {
+        additionalFiles.splice(additionalFiles.indexOf(entry), 1);
+        row.remove();
+      });
+      extraLinks.append(row);
+      name.focus();
+    });
     const publishButton = document.createElement('button');
     const drivePattern = new RegExp('^https://drive[.]google[.]com/file/d/[A-Za-z0-9_-]+/view(?:[?][A-Za-z0-9._~%=&+-]+)?$');
-    titleLabel.textContent = 'Review title';
+    titleLabel.textContent = 'File name';
     titleInput.required = true;
     titleInput.maxLength = 160;
     titleLabel.append(titleInput);
@@ -333,7 +369,7 @@
     driveLabel.append(driveInput);
     publishButton.type = 'submit';
     publishButton.textContent = 'Publish review item';
-    publishForm.append(titleLabel, fileLabel, driveLabel, publishButton);
+    publishForm.append(titleLabel, fileLabel, driveLabel, extraLinks, addLink, publishButton);
     section.append(heading, publishForm, message, list);
     $('upload-zone').before(section);
     let request = 0;
@@ -344,6 +380,7 @@
       section.hidden = !project;
       publishForm.hidden = !project || !admin || project.status !== 'active';
       publishForm.reset();
+      resetDriveRows();
       const empty = document.createElement('option');
       empty.value = '';
       empty.textContent = 'Choose an uploaded file';
@@ -468,15 +505,20 @@
         status('Enter a title and choose one uploaded file or paste a Google Drive file link.', true);
         return;
       }
+      const otherFiles = additionalFiles.map(({ name, url }) => ({ title: name.value.trim(), drive_url: url.value.trim() }));
+      if (otherFiles.some(file => !file.title || !drivePattern.test(file.drive_url))) {
+        status('Enter a file name and a valid Google Drive file link for every extra file.', true);
+        return;
+      }
+      const items = [{ project_id: project.id, title, object_name: objectName, drive_url: driveUrl },
+        ...otherFiles.map(file => ({ ...file, project_id: project.id, object_name: null }))];
       mutation = true;
       busy(publishButton, true, 'Publishing…');
       try {
-        const { error } = await client.from('portal_review_items').insert({
-          project_id: project.id, title, object_name: objectName, drive_url: driveUrl
-        });
+        const { error } = await client.from('portal_review_items').insert(items);
         if (error) throw error;
         if (isCurrent(generation, project)) {
-          status('Review item published.');
+          status(items.length === 1 ? 'Review item published.' : 'Review items published.');
           void renderReviews(project);
         }
       } catch (error) {
