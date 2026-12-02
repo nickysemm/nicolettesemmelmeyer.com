@@ -33,7 +33,7 @@ async function getDirectPayment({ amount, projectId, attemptId }, stripeRequest)
       amount: String(amount),
       currency: 'usd',
       confirm: 'false',
-      'payment_method_types[]': 'card',
+      'allowed_payment_method_types[]': 'card',
       description: 'Nicolette Semmelmeyer Creative — Project payment',
       'metadata[portal_project_id]': projectId,
       'metadata[portal_payment_type]': 'direct_payment',
@@ -110,7 +110,8 @@ export default async function handler(request, context) {
       }
       if (payment.status === 'succeeded') return reply(200, { status: 'paid' });
       if (['processing', 'requires_action', 'requires_capture'].includes(payment.status)) return reply(200, { status: 'processing' });
-      if (payment.status !== 'requires_payment_method' || !isPaymentSecret(payment.client_secret)) {
+      if (payment.status !== 'requires_payment_method' || !payment.payment_method_types?.includes('card') ||
+        !isPaymentSecret(payment.client_secret)) {
         return reply(200, { status: 'unavailable' });
       }
       return reply(200, { status: 'payable', amount: directAmount, clientSecret: payment.client_secret, publishableKey });
