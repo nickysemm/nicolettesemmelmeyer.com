@@ -98,6 +98,13 @@
             <a id="deposit-invoice" class="portal-link-button" target="_blank" rel="noopener noreferrer" hidden>View deposit invoice in Stripe (new tab)</a>
             <a id="balance-invoice" class="portal-link-button" target="_blank" rel="noopener noreferrer" hidden>View final balance invoice in Stripe (new tab)</a>
           </div>
+          <form id="direct-payment-form" method="post" hidden>
+            <h4>Pay an agreed amount</h4>
+            <p class="portal-note">Enter the amount you agreed on with Nicolette. If you’re paying an existing invoice, use its payment button above.</p>
+            <label for="direct-payment-amount">Amount (USD)</label>
+            <input id="direct-payment-amount" type="number" inputmode="decimal" min="0.50" max="10000" step="0.01" required>
+            <div class="portal-actions"><button class="button" type="submit">Continue to card payment</button></div>
+          </form>
           <p id="checkout-status" class="portal-status" role="status" tabindex="-1" hidden></p>
           <form id="checkout-form" method="post" hidden>
             <div id="checkout-card" role="group" aria-label="Card details"></div>
