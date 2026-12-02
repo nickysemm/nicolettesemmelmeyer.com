@@ -7,8 +7,11 @@
   const cleanName = name => name.normalize('NFKC').replace(/[^a-zA-Z0-9._ -]/g, '_').slice(-120);
   const invoicePattern = /^https:\/\/(?:invoice\.stripe\.com\/i\/|pay\.stripe\.com\/invoice\/)[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+(?:\?[-A-Za-z0-9._~%=&+]*)?$/;
   const isInvoice = value => typeof value === 'string' && value.length <= 2048 && value === value.trim() && invoicePattern.test(value);
+  const driveFolderPattern = new RegExp("^https://drive[.]google[.]com/drive/(?:u/[0-9]+/)?folders/[A-Za-z0-9_-]+(?:[?][A-Za-z0-9._~%=&+-]+)?$");
+  const isDriveFolder = value => typeof value === 'string' && value.length <= 2048 && value === value.trim() && driveFolderPattern.test(value);
+  let renderDriveLink = () => {};
   const paymentFields = ['deposit', 'balance'];
-  const projectColumns = 'id,title,client_name,client_email,status,created_at,deposit_invoice_url,balance_invoice_url';
+  const projectColumns = 'id,title,client_name,client_email,status,created_at,deposit_invoice_url,balance_invoice_url,google_drive_url';
   const sizeText = bytes => bytes < 1048576 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
   const displayName = name => name.replace(/^[0-9a-f-]{36}--/i, '');
   let client, user, admin = false, projects = [], selected = null, loading = false, mutation = false, authGeneration = 0;
@@ -26,6 +29,7 @@
     $('project-menu').replaceChildren(); $('file-list').replaceChildren();
     $('project-heading').textContent = 'Choose a project'; $('project-client').textContent = ''; $('signed-in-email').textContent = '';
     renderPayments(null);
+    renderDriveLink(null);
     $('project-detail').hidden = true; $('admin-tools').hidden = true;
     $('dashboard').hidden = true; $('login-panel').hidden = false;
     $('upload-form').reset(); $('project-form').reset();
@@ -132,6 +136,7 @@
     $('upload-zone').hidden = project.status !== 'active'; $('upload-destination-label').hidden = !admin;
     $('upload-destination').disabled = !admin;
     renderPayments(project);
+    renderDriveLink(project);
     try { await loadFiles(); if (isCurrent(generation, project)) status(''); }
     catch (error) { if (isCurrent(generation, project)) fail(error, 'Files could not be loaded. Please try refreshing.'); }
     finally { loading = false; }
@@ -157,9 +162,73 @@
     const result = await client.functions.invoke('portal-invite', { body: { projectId: project.id } });
     if (result.error || !result.data?.sent) throw result.error || Error('Invitation was not sent');
   }
+
+  function setupDriveLinks() {
+    const section = document.createElement('section');
+    const form = document.createElement('form');
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    const button = document.createElement('button');
+    const link = document.createElement('a');
+    label.textContent = 'Google Drive folder link for files over 50 MB';
+    input.type = 'url';
+    input.maxLength = 2048;
+    label.append(input);
+    button.type = 'submit';
+    button.textContent = 'Save Google Drive link';
+    form.append(label, button);
+    link.textContent = 'Upload files over 50 MB in Google Drive';
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    section.append(form, link);
+    $('upload-zone').before(section);
+    renderDriveLink = project => {
+      const value = project?.google_drive_url;
+      const canEdit = !!project && admin;
+      const visible = project?.status === 'active' && isDriveFolder(value);
+      section.hidden = !canEdit && !visible;
+      form.hidden = !canEdit;
+      input.value = canEdit ? value || '' : '';
+      link.hidden = !visible;
+      if (visible) link.href = value;
+      else link.removeAttribute('href');
+    };
+    renderDriveLink(null);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!admin || !selected || loading || mutation) return;
+      const project = selected;
+      const generation = authGeneration;
+      const value = input.value.trim() || null;
+      if (value && !isDriveFolder(value)) {
+        status('Paste a Google Drive folder link, or clear the field to remove it.', true);
+        return;
+      }
+      mutation = true;
+      input.disabled = true;
+      busy(button, true, 'Saving…');
+      try {
+        const { data, error } = await client.from('portal_projects')
+          .update({ google_drive_url: value }).eq('id', project.id).select(projectColumns).single();
+        if (error) throw error;
+        if (!isCurrent(generation, project)) return;
+        projects = projects.map(item => item.id === project.id ? data : item);
+        selected = data;
+        renderDriveLink(data);
+        status(value ? 'Google Drive link saved.' : 'Google Drive link removed.');
+      } catch (error) {
+        if (isCurrent(generation, project)) fail(error, 'The Google Drive link could not be saved. Please try again.');
+      } finally {
+        mutation = false;
+        input.disabled = false;
+        busy(button, false, 'Save Google Drive link');
+      }
+    });
+  }
   async function init() {
     if (!cfg || !window.supabase) { status('The client area could not load. Please refresh, or email Nicolette for help.', true); $('send-link').disabled = true; return; }
     client = window.supabase.createClient(cfg.url, cfg.publishableKey, { auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+    setupDriveLinks();
     // Auth callbacks schedule work after the library finishes updating the session.
     client.auth.onAuthStateChange((event, session) => { if (['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED'].includes(event)) setTimeout(() => signedIn(session, event), 0); });
     $('login-form').addEventListener('submit', async event => {
