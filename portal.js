@@ -309,6 +309,19 @@
     });
   }
 
+  async function notifyPublished(project, kind, items) {
+    try {
+      const { data, error } = await client.functions.invoke('portal-notify', {
+        body: { projectId: project.id, kind, items }
+      });
+      if (error || !data) return 'Published. Email could not be sent. Notify clients separately from your email.';
+      if (data.alreadyClaimed) return 'Published. A notification was already attempted for this item.';
+      if (data.sent !== data.expected) return `Published. Zoho accepted ${data.sent} of ${data.expected} emails.`;
+      return `Published. Zoho accepted ${data.sent} notification email${data.sent === 1 ? '' : 's'}.`;
+    } catch {
+      return 'Published. Email could not be confirmed. Check before sending again.';
+    }
+  }
   function setupReviews() {
     const section = document.createElement('section');
     const heading = document.createElement('h3');
@@ -515,13 +528,15 @@
       }
       const items = [{ project_id: project.id, title, object_name: objectName, drive_url: driveUrl },
         ...otherFiles.map(file => ({ ...file, project_id: project.id, object_name: null }))];
+      if (!window.confirm('Publish these review items and email the project members?')) return;
       mutation = true;
       busy(publishButton, true, 'Publishing…');
       try {
-        const { error } = await client.from('portal_review_items').insert(items);
+        const { data, error } = await client.from('portal_review_items').insert(items).select('id');
         if (error) throw error;
+        const notification = await notifyPublished(project, 'review', data.map(item => item.id));
         if (isCurrent(generation, project)) {
-          status(items.length === 1 ? 'Review item published.' : 'Review items published.');
+          status(notification);
           void renderReviews(project);
         }
       } catch (error) {
@@ -560,8 +575,22 @@
     };
     const publish = element('button', 'Publish invoice for approval');
     publish.type = 'submit';
+    const checkEmail = element('button', 'Check Zoho connection');
+    checkEmail.type = 'button';
+    checkEmail.addEventListener('click', async () => {
+      if (!admin || !selected || mutation) return;
+      const project = selected;
+      const generation = authGeneration;
+      busy(checkEmail, true, 'Checking…');
+      try {
+        const { error, data } = await client.functions.invoke('portal-notify', { body: { kind: 'verify' } });
+        if (isCurrent(generation, project)) status(!error && data?.connected ? 'Zoho connection verified. No email was sent.' : 'Could not verify the Zoho connection.', !!error || !data?.connected);
+      } catch {
+        if (isCurrent(generation, project)) status('Could not verify the Zoho connection.', true);
+      } finally { busy(checkEmail, false, 'Check Zoho connection'); }
+    });
     form.append(label('Invoice type', kind), label('Invoice PDF uploaded to For review', pdf),
-      label('Stripe invoice link (visible after approval)', stripe), publish);
+      label('Stripe invoice link (visible after approval)', stripe), publish, checkEmail);
     const rows = element('div');
     const notice = element('p');
     section.append(heading, form, notice, rows);
@@ -670,13 +699,14 @@
       const generation = authGeneration;
       const url = stripe.value.trim();
       if (!pdf.value || !isInvoice(url)) { status('Choose a PDF and enter a hosted Stripe invoice link.', true); return; }
-      if (!window.confirm('Publish this invoice for approval? This does not send an email.')) return;
+      if (!window.confirm('Publish this invoice for approval and email the project members?')) return;
       mutation = true;
       busy(publish, true, 'Publishing…');
       try {
-        const { error } = await client.rpc('portal_publish_invoice_review', { project: project.id, invoice_kind: kind.value, pdf_name: pdf.value, stripe_url: url });
+        const { data, error } = await client.rpc('portal_publish_invoice_review', { project: project.id, invoice_kind: kind.value, pdf_name: pdf.value, stripe_url: url });
         if (error) throw error;
-        if (isCurrent(generation, project)) { status('Invoice published for approval.'); void renderInvoiceReview(project); }
+        const notification = await notifyPublished(project, 'invoice', [data]);
+        if (isCurrent(generation, project)) { status(notification); void renderInvoiceReview(project); }
       } catch (error) {
         if (isCurrent(generation, project)) fail(error, 'The invoice could not be published for approval.');
       } finally { mutation = false; busy(publish, false, 'Publish invoice for approval'); }
