@@ -9,6 +9,7 @@
   const isInvoice = value => typeof value === 'string' && value.length <= 2048 && value === value.trim() && invoicePattern.test(value);
   const driveFolderPattern = new RegExp("^https://drive[.]google[.]com/drive/(?:u/[0-9]+/)?folders/[A-Za-z0-9_-]+(?:[?][A-Za-z0-9._~%=&+-]+)?$");
   const isDriveFolder = value => typeof value === 'string' && value.length <= 2048 && value === value.trim() && driveFolderPattern.test(value);
+  let renderAdditionalInvite = () => {};
   let renderDriveLink = () => {};
   const paymentFields = ['deposit', 'balance'];
   const projectColumns = 'id,title,client_name,client_email,status,created_at,deposit_invoice_url,balance_invoice_url,google_drive_url';
@@ -30,6 +31,7 @@
     $('project-heading').textContent = 'Choose a project'; $('project-client').textContent = ''; $('signed-in-email').textContent = '';
     renderPayments(null);
     renderDriveLink(null);
+    renderAdditionalInvite(null);
     $('project-detail').hidden = true; $('admin-tools').hidden = true;
     $('dashboard').hidden = true; $('login-panel').hidden = false;
     $('upload-form').reset(); $('project-form').reset();
@@ -137,6 +139,7 @@
     $('upload-destination').disabled = !admin;
     renderPayments(project);
     renderDriveLink(project);
+    renderAdditionalInvite(project);
     try { await loadFiles(); if (isCurrent(generation, project)) status(''); }
     catch (error) { if (isCurrent(generation, project)) fail(error, 'Files could not be loaded. Please try refreshing.'); }
     finally { loading = false; }
@@ -158,8 +161,8 @@
     try { await loadProjects(); if (generation !== authGeneration) return; status(''); if (projects[0]) await openProject(projects[0]); }
     catch (error) { fail(error, 'Projects could not be loaded. Please refresh or contact Nicolette.'); }
   }
-  async function invite(project) {
-    const result = await client.functions.invoke('portal-invite', { body: { projectId: project.id } });
+  async function invite(project, email) {
+    const result = await client.functions.invoke('portal-invite', { body: { projectId: project.id, ...(email ? { email } : {}) } });
     if (result.error || !result.data?.sent) throw result.error || Error('Invitation was not sent');
   }
 
@@ -225,10 +228,54 @@
       }
     });
   }
+  function setupAdditionalInvite() {
+    const form = document.createElement('form');
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    const button = document.createElement('button');
+    label.textContent = 'Additional client email';
+    input.type = 'email';
+    input.required = true;
+    input.maxLength = 254;
+    label.append(input);
+    button.type = 'submit';
+    button.textContent = 'Invite another person';
+    form.append(label, button);
+    $('invite-client').after(form);
+    renderAdditionalInvite = project => {
+      form.hidden = !admin || project?.status !== 'active';
+      form.reset();
+    };
+    renderAdditionalInvite(null);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!admin || selected?.status !== 'active' || loading || mutation) return;
+      const project = selected;
+      const generation = authGeneration;
+      const email = input.value.trim().toLowerCase();
+      if (!window.confirm(`Give ${email} access to ${project.title} and send a sign-in invitation?`)) return;
+      mutation = true;
+      input.disabled = true;
+      busy(button, true, 'Sending…');
+      try {
+        await invite(project, email);
+        if (!isCurrent(generation, project)) return;
+        form.reset();
+        status('Client invitation sent.');
+      } catch (error) {
+        if (isCurrent(generation, project)) fail(error, 'The invitation could not be confirmed. Access may already be saved. Try the same email again.');
+      } finally {
+        mutation = false;
+        input.disabled = false;
+        busy(button, false, 'Invite another person');
+      }
+    });
+  }
   async function init() {
     if (!cfg || !window.supabase) { status('The client area could not load. Please refresh, or email Nicolette for help.', true); $('send-link').disabled = true; return; }
     client = window.supabase.createClient(cfg.url, cfg.publishableKey, { auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     setupDriveLinks();
+    setupAdditionalInvite();
     // Auth callbacks schedule work after the library finishes updating the session.
     client.auth.onAuthStateChange((event, session) => { if (['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED'].includes(event)) setTimeout(() => signedIn(session, event), 0); });
     $('login-form').addEventListener('submit', async event => {

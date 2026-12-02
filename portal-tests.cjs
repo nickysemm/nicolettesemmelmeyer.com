@@ -7,6 +7,8 @@ const source = fs.readFileSync(__dirname + '/portal.js','utf8');
 const pause = () => new Promise(resolve => setImmediate(resolve));
 class Element {
   constructor(id=''){this.id=id;this.hidden=false;this.disabled=false;this.value='';this.textContent='';this.dataset={};this.children=[];this.handlers={};this.files=[];this.attrs={};}
+  before(...siblings){this.beforeSiblings=siblings;}
+  after(...siblings){this.afterSiblings=siblings;}
   append(...children){this.children.push(...children);}
   replaceChildren(...children){this.children=children;}
   addEventListener(event,fn){this.handlers[event]=fn;}
