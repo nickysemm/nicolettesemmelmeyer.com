@@ -3,6 +3,16 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const vm = require('node:vm');
 
+function configureStripe(t, env) {
+  const original = Object.fromEntries(Object.keys(env).map(key => [key, process.env[key]]));
+  Object.assign(process.env, env);
+  t.after(() => {
+    for (const [key, value] of Object.entries(original)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  });
+}
+
 test('embedded checkout authorizes the active project and uses only the matching Stripe invoice', async (t) => {
   const { default: checkout } = await import('./netlify/functions/client-checkout.mjs');
   const host = 'https://nicolettesemmelmeyer.com';
@@ -12,13 +22,7 @@ test('embedded checkout authorizes the active project and uses only the matching
   const invoice = 'https://invoice.stripe.com/i/acct_fixture/portalDeposit';
   const clientSecret = 'pi_fixture_secret_invoice';
   const env = { STRIPE_CHECKOUT_KEY: 'rk_live_fixture', STRIPE_PUBLISHABLE_KEY: 'pk_live_fixture', PORTAL_SUPABASE_KEY: 'sb_publishable_fixture' };
-  const original = Object.fromEntries(Object.keys(env).map(key => [key, process.env[key]]));
-  Object.assign(process.env, env);
-  t.after(() => {
-    for (const [key, value] of Object.entries(original)) {
-      if (value === undefined) delete process.env[key]; else process.env[key] = value;
-    }
-  });
+  configureStripe(t, env);
   const request = (headers = {}, body = {}) => new Request(`${host}/api/client-checkout`, {
     method: 'POST',
     headers: { Origin: host, Authorization: `Bearer ${sessionToken}`, 'Content-Type': 'application/json', ...headers },
@@ -76,6 +80,71 @@ test('embedded checkout authorizes the active project and uses only the matching
   assert.deepEqual(await (await checkout(request(), context)).json(), { status: 'unavailable' });
 });
 
+test('direct payments validate the amount, use only the assigned project, and reuse the same unconfirmed Stripe payment', async (t) => {
+  const { default: checkout } = await import('./netlify/functions/client-checkout.mjs');
+  const portal = 'https://nicolettesemmelmeyer.com';
+  const projectId = '11111111-1111-4111-8111-111111111111';
+  const attemptId = '22222222-2222-4222-8222-222222222222';
+  const amount = 87532;
+  const env = { STRIPE_CHECKOUT_KEY: 'rk_live_invoicefixture', STRIPE_DIRECT_PAYMENT_KEY: 'rk_live_directfixture',
+    STRIPE_PUBLISHABLE_KEY: 'pk_live_fixture', PORTAL_SUPABASE_KEY: 'sb_publishable_fixture' };
+  configureStripe(t, env);
+  const request = overrides => new Request(`${portal}/api/client-checkout`, {
+    method: 'POST',
+    headers: { Origin: portal, Authorization: 'Bearer header.payload.signature', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ projectId, field: 'direct', amount, attemptId, ...overrides }),
+  });
+  const context = { deploy: { context: 'production', published: true } };
+  const clientSecret = 'pi_directfixture_secret_payment';
+  const stripeAttempts = [];
+  let canAccessProject = true;
+  let stripeStatus = 'requires_payment_method';
+  t.mock.method(globalThis, 'fetch', async (input, options) => {
+    const endpoint = new URL(input);
+    if (endpoint.pathname === '/rest/v1/portal_projects') {
+      assert.equal(endpoint.searchParams.get('select'), 'id');
+      assert.equal(endpoint.searchParams.get('id'), `eq.${projectId}`);
+      assert.equal(endpoint.searchParams.get('status'), 'eq.active');
+      assert.equal(options.headers.Authorization, 'Bearer header.payload.signature');
+      return Response.json(canAccessProject ? [{ id: projectId }] : []);
+    }
+    assert.equal(endpoint.origin, 'https://api.stripe.com');
+    assert.equal(options.headers.Authorization, `Bearer ${env.STRIPE_DIRECT_PAYMENT_KEY}`);
+    if (endpoint.pathname === '/v1/payment_intents') {
+      assert.equal(options.method, 'POST');
+      assert.equal(options.body.get('confirm'), 'false');
+      assert.equal(options.body.get('amount'), String(amount));
+      assert.equal(options.body.get('currency'), 'usd');
+      assert.equal(options.body.get('payment_method_types[]'), 'card');
+      assert.equal(options.body.get('metadata[portal_project_id]'), projectId);
+      stripeAttempts.push(options.headers['Idempotency-Key']);
+      return Response.json({ id: 'pi_directfixture' });
+    }
+    assert.equal(endpoint.pathname, '/v1/payment_intents/pi_directfixture');
+    return Response.json({ amount, livemode: true, currency: 'usd', status: stripeStatus, client_secret: clientSecret,
+      metadata: { portal_project_id: projectId, portal_payment_type: 'direct_payment' } });
+  });
+
+  for (const invalidAmount of [0, 49, 1_000_001, '87532', 875.32]) {
+    assert.equal((await checkout(request({ amount: invalidAmount }), context)).status, 400);
+  }
+  assert.equal((await checkout(request({ attemptId: 'missing' }), context)).status, 400);
+  assert.equal((await checkout(request(), { deploy: { context: 'deploy-preview' } })).status, 503);
+  canAccessProject = false;
+  assert.equal((await checkout(request(), context)).status, 404);
+  assert.deepEqual(stripeAttempts, []);
+
+  canAccessProject = true;
+  const first = await checkout(request(), context);
+  assert.equal(first.headers.get('Cache-Control'), 'private, no-store');
+  assert.deepEqual(await first.json(), { status: 'payable', amount, clientSecret, publishableKey: env.STRIPE_PUBLISHABLE_KEY });
+  stripeStatus = 'processing';
+  assert.deepEqual(await (await checkout(request(), context)).json(), { status: 'processing' });
+  stripeStatus = 'succeeded';
+  assert.deepEqual(await (await checkout(request(), context)).json(), { status: 'paid' });
+  assert.deepEqual(stripeAttempts, Array(3).fill(`portal-direct-${attemptId}`));
+});
+
 test('the portal checks the invoice again before submitting the card to Stripe', async () => {
   const nodes = Object.fromEntries(['checkout-form', 'checkout-status', 'checkout-submit', 'checkout-cancel', 'checkout-card'].map(id => [id, {
     id, dataset: {}, handlers: {}, hidden: true, focus() {},
@@ -119,4 +188,14 @@ test('the portal checks the invoice again before submitting the card to Stripe',
   assert.equal(payments[0].secret, invoice.clientSecret);
   assert.equal(payments[0].details.payment_method.card, card);
   assert.match(nodes['checkout-status'].textContent, /payment received/i);
+
+  let completedDirectPayments = 0;
+  const onPaid = () => completedDirectPayments++;
+  await window.NSPortalCheckout.open('direct', getInvoice, { amount: 4000, onPaid });
+  assert.deepEqual(mounts, ['checkout-card', 'checkout-card']);
+  assert.equal(nodes['checkout-form'].hidden, true);
+  await window.NSPortalCheckout.open('direct', getInvoice, { amount: 3000, onPaid });
+  assert.match(nodes['checkout-status'].textContent, /Project payment: \$30\.00/);
+  await submit();
+  assert.equal(completedDirectPayments, 1);
 });
