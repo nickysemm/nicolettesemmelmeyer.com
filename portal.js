@@ -241,10 +241,41 @@
     button.type = 'submit';
     button.textContent = 'Invite another person';
     form.append(label, button);
-    $('invite-client').after(form);
+    const access = document.createElement('section');
+    const heading = document.createElement('h3');
+    const summary = document.createElement('p');
+    const roster = document.createElement('ul');
+    const formatDate = value => value ? new Date(value).toLocaleString() : '—';
+    heading.textContent = 'Client access';
+    access.append(heading, summary, roster);
+    $('invite-client').after(form, access);
+    let rosterRequest = 0;
+    async function loadAccess(project, request) {
+      const generation = authGeneration;
+      try {
+        const { data, error } = await client.rpc('portal_client_access', { project_id: project.id });
+        if (request !== rosterRequest || !isCurrent(generation, project)) return;
+        if (error || !Array.isArray(data)) throw error || Error('Invalid client access response');
+        summary.textContent = data.length ? 'Dates show the account invitation and the latest portal sign-in.' : 'No client access records.';
+        for (const member of data) {
+          const row = document.createElement('li');
+          row.textContent = `${member.email} · Invited: ${formatDate(member.invited_at)} · Last sign-in: ${formatDate(member.last_sign_in_at)}`;
+          roster.append(row);
+        }
+      } catch {
+        if (request === rosterRequest && isCurrent(generation, project)) summary.textContent = 'Client access could not be loaded. Refresh the page to retry.';
+      }
+    }
     renderAdditionalInvite = project => {
       form.hidden = !admin || project?.status !== 'active';
       form.reset();
+      access.hidden = !admin || !project;
+      roster.replaceChildren();
+      summary.textContent = '';
+      const request = ++rosterRequest;
+      if (access.hidden) return;
+      summary.textContent = 'Loading client access…';
+      void loadAccess(project, request);
     };
     renderAdditionalInvite(null);
     form.addEventListener('submit', async event => {
@@ -260,7 +291,7 @@
       try {
         await invite(project, email);
         if (!isCurrent(generation, project)) return;
-        form.reset();
+        renderAdditionalInvite(project);
         status('Client invitation sent.');
       } catch (error) {
         if (isCurrent(generation, project)) fail(error, 'The invitation could not be confirmed. Access may already be saved. Try the same email again.');
@@ -392,7 +423,7 @@
     $('invite-client').addEventListener('click', async () => {
       if (!admin || selected?.status !== 'active' || loading || mutation || $('invite-client').disabled || !window.confirm(`Send a private sign-in invitation to ${selected.client_email}?`)) return;
       const button = $('invite-client'); busy(button, true, 'Sending…');
-      try { await invite(selected); status('Client invitation sent.'); }
+      try { const project = selected; await invite(project); if (selected?.id === project.id) renderAdditionalInvite(project); status('Client invitation sent.'); }
       catch (error) { fail(error, 'The invitation could not be sent. The project is saved; check the email sender settings before trying again.'); }
       finally { busy(button, false, 'Send client invitation'); }
     });
