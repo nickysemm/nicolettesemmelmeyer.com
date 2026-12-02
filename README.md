@@ -78,6 +78,7 @@ For in-portal card payment, create and finalize a USD invoice in Stripe with **S
 Set these Netlify environment variables in the Functions scope. Use separate values per context and redeploy after changes.
 
 - `STRIPE_CHECKOUT_KEY`: a restricted Stripe key with **Customers: Read** and **Invoices: Read**. Set it as a secret with a live value for Production and a sandbox value for a test context.
+- `STRIPE_DIRECT_PAYMENT_KEY`: a separate restricted Stripe key with **Payment Intents: Write**, with other permissions set to **None**. Store it as a secret with a live value for Production and a sandbox value for a test context. Direct payments use the client’s entered amount in USD and are tagged in Stripe with the selected project ID. Use the invoice flow for any amount already invoiced.
 - `STRIPE_PUBLISHABLE_KEY`: the publishable key from the same Stripe account and mode.
 - `PORTAL_SUPABASE_KEY`: the public publishable or legacy anon key for the existing Supabase project, matching `portal-config.js`. The function uses the signed-in client's token and existing project access rules.
 
