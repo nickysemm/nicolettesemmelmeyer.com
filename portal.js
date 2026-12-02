@@ -331,8 +331,10 @@
     const publishForm = document.createElement('form');
     const titleLabel = document.createElement('label');
     const titleInput = document.createElement('input');
-    const fileLabel = document.createElement('label');
-    const filePicker = document.createElement('select');
+    const fileLabel = document.createElement('fieldset');
+    const fileLegend = document.createElement('legend');
+    const filePicker = document.createElement('div');
+    const uploadedFiles = [];
     const driveLabel = document.createElement('label');
     const driveInput = document.createElement('input');
     const extraLinks = document.createElement('div');
@@ -373,19 +375,18 @@
     });
     const publishButton = document.createElement('button');
     const drivePattern = new RegExp('^https://drive[.]google[.]com/file/d/[A-Za-z0-9_-]+/view(?:[?][A-Za-z0-9._~%=&+-]+)?$');
-    titleLabel.textContent = 'File name';
-    titleInput.required = true;
+    titleLabel.textContent = 'Google Drive file name';
     titleInput.maxLength = 160;
     titleLabel.append(titleInput);
-    fileLabel.textContent = 'File already uploaded to For review';
-    fileLabel.append(filePicker);
+    fileLegend.textContent = 'Select uploaded files for review';
+    fileLabel.append(fileLegend, filePicker);
     driveLabel.textContent = 'Google Drive file link (for files over 50 MB)';
     driveInput.type = 'url';
     driveInput.maxLength = 2048;
     driveLabel.append(driveInput);
     publishButton.type = 'submit';
-    publishButton.textContent = 'Publish review item';
-    publishForm.append(titleLabel, fileLabel, driveLabel, extraLinks, addLink, publishButton);
+    publishButton.textContent = 'Publish files for review';
+    publishForm.append(fileLabel, titleLabel, driveLabel, extraLinks, addLink, publishButton);
     section.append(heading, publishForm, message, list);
     $('upload-zone').before(section);
     let request = 0;
@@ -397,10 +398,9 @@
       publishForm.hidden = !project || !admin || project.status !== 'active';
       publishForm.reset();
       resetDriveRows();
-      const empty = document.createElement('option');
-      empty.value = '';
-      empty.textContent = 'Choose an uploaded file';
-      filePicker.replaceChildren(empty);
+      uploadedFiles.length = 0;
+      filePicker.replaceChildren();
+      if (!publishForm.hidden) filePicker.textContent = 'Loading uploaded files…';
       list.replaceChildren();
       message.textContent = '';
       if (!project) return;
@@ -411,19 +411,27 @@
             while (active()) {
               const { data: files, error } = await client.storage.from(cfg.bucket)
                 .list(`${project.id}/review`, { limit: 100, offset, sortBy: { column: 'name', order: 'asc' } });
-              if (!active() || error) return;
+              if (!active()) return;
+              if (error) throw error;
+              if (offset === 0) filePicker.replaceChildren();
               for (const file of files) {
                 if (!file.id) continue;
-                const option = document.createElement('option');
-                option.value = file.name;
-                option.textContent = displayName(file.name);
-                filePicker.append(option);
+                const choice = document.createElement('input');
+                const label = document.createElement('label');
+                choice.type = 'checkbox';
+                const title = displayName(file.name);
+                label.append(choice, ' ' + title);
+                filePicker.append(label, document.createElement('br'));
+                uploadedFiles.push({ choice, title, object_name: file.name });
               }
-              if (files.length < 100) return;
+              if (files.length < 100) {
+                if (!uploadedFiles.length) filePicker.textContent = 'Upload files to For review to select them here.';
+                return;
+              }
               offset += files.length;
             }
           } catch {
-            if (active()) status('The review file picker could not load.', true);
+            if (active()) filePicker.textContent = 'Uploaded files could not be loaded. Refresh to try again.';
           }
         })();
       }
@@ -515,19 +523,23 @@
       const project = selected;
       const generation = authGeneration;
       const title = titleInput.value.trim();
-      const objectName = filePicker.value || null;
-      const driveUrl = driveInput.value.trim() || null;
-      if (!title || (!!objectName === !!driveUrl) || (driveUrl && !drivePattern.test(driveUrl))) {
-        status('Enter a title and choose one uploaded file or paste a Google Drive file link.', true);
+      const driveUrl = driveInput.value.trim();
+      const driveFiles = additionalFiles.map(({ name, url }) => ({ title: name.value.trim(), drive_url: url.value.trim() }));
+      if (title || driveUrl) driveFiles.unshift({ title, drive_url: driveUrl });
+      if (driveFiles.some(file => !file.title || !drivePattern.test(file.drive_url))) {
+        status('Enter a file name and a valid Google Drive file link for each Drive file.', true);
         return;
       }
-      const otherFiles = additionalFiles.map(({ name, url }) => ({ title: name.value.trim(), drive_url: url.value.trim() }));
-      if (otherFiles.some(file => !file.title || !drivePattern.test(file.drive_url))) {
-        status('Enter a file name and a valid Google Drive file link for every extra file.', true);
+      const items = [
+        ...uploadedFiles.filter(file => file.choice.checked).map(file => ({
+          project_id: project.id, title: file.title, object_name: file.object_name, drive_url: null
+        })),
+        ...driveFiles.map(file => ({ ...file, project_id: project.id, object_name: null }))
+      ];
+      if (!items.length || items.length > 20) {
+        status('Select or add between 1 and 20 files for this review email.', true);
         return;
       }
-      const items = [{ project_id: project.id, title, object_name: objectName, drive_url: driveUrl },
-        ...otherFiles.map(file => ({ ...file, project_id: project.id, object_name: null }))];
       if (!window.confirm('Publish these review items and email the project members?')) return;
       mutation = true;
       busy(publishButton, true, 'Publishing…');
@@ -543,7 +555,7 @@
         if (isCurrent(generation, project)) fail(error, 'The review item could not be published.');
       } finally {
         mutation = false;
-        busy(publishButton, false, 'Publish review item');
+        busy(publishButton, false, 'Publish files for review');
       }
     });
     void renderReviews(null);
