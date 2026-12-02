@@ -39,50 +39,58 @@
     return stripeScript;
   }
 
-  async function checkInvoice(attempt) {
-    const response = await attempt.getInvoice(AbortSignal.any([
+  async function checkPayment(attempt) {
+    const response = await attempt.getPayment(AbortSignal.any([
       attempt.controller.signal, AbortSignal.timeout(15000),
     ]));
-    if (!response.ok) throw Error('Invoice unavailable');
+    if (!response.ok) throw Error('Payment unavailable');
     return response.json();
   }
 
-  function showInvoiceStatus(invoice) {
-    if (invoice.status === 'paid') show('This invoice is already paid.', false, true);
-    else show('Card payment is unavailable here. Open your Stripe invoice for its current status and payment options.', true, true);
+  function showPaymentStatus(payment, attempt) {
+    if (payment.status === 'paid') {
+      show(attempt.direct ? 'This payment was already received.' : 'This invoice is already paid.', false, true);
+    } else if (payment.status === 'processing') {
+      show('Your payment is still processing. Contact Nicolette before trying again.', false, true);
+    } else {
+      show(attempt.direct ? 'Card payment is unavailable. Please contact Nicolette.' :
+        'Card payment is unavailable here. Open your Stripe invoice for its current status and payment options.', true, true);
+    }
   }
 
-  async function open(field, getInvoice) {
+  async function open(field, getPayment, options = {}) {
     if (active?.paying) return;
     reset();
-    const attempt = { getInvoice, controller: new AbortController() };
+    const attempt = { getPayment, direct: field === 'direct', onPaid: options.onPaid, controller: new AbortController() };
     active = attempt;
-    show('Checking your invoice…');
+    show(attempt.direct ? 'Preparing secure card payment…' : 'Checking your invoice…');
 
     try {
-      const invoice = await checkInvoice(attempt);
+      const payment = await checkPayment(attempt);
       if (active !== attempt) return;
-      if (invoice.status !== 'payable') { showInvoiceStatus(invoice); return; }
+      if (payment.status !== 'payable') { showPaymentStatus(payment, attempt); return; }
+      if (attempt.direct && payment.amount !== options.amount) throw Error('Amount changed');
 
       const stripe = await loadStripe();
       if (active !== attempt) return;
-      attempt.invoice = invoice;
-      attempt.stripe = stripe(invoice.publishableKey);
+      attempt.payment = payment;
+      attempt.stripe = stripe(payment.publishableKey);
       attempt.card = attempt.stripe.elements().create('card', {
         style: { base: { color: '#33272a', fontSize: '16px' } },
       });
-      const amount = dollar.format(invoice.amount / 100);
-      const description = field === 'deposit' ? 'Project deposit' : 'Final balance';
+      const amount = dollar.format(payment.amount / 100);
+      const description = attempt.direct ? 'Project payment' : field === 'deposit' ? 'Project deposit due' : 'Final balance due';
       submit.textContent = `Pay ${amount} securely`;
       submit.disabled = false;
       cancel.disabled = false;
       form.hidden = false;
       attempt.card.mount(cardContainer);
-      show(`${description} due: ${amount} USD. Card details are handled by Stripe.`, false, true);
+      show(`${description}: ${amount} USD. Card details are handled by Stripe.`, false, true);
     } catch {
       if (active !== attempt) return;
       reset();
-      show('Secure checkout could not load. Try again or open your Stripe invoice.', true, true);
+      show(attempt.direct ? 'Secure checkout could not load. Try again or contact Nicolette.' :
+        'Secure checkout could not load. Try again or open your Stripe invoice.', true, true);
     }
   }
 
@@ -95,13 +103,16 @@
     attempt.paying = true;
     submit.disabled = cancel.disabled = true;
     show('Confirming your payment…');
+    const uncertainPayment = attempt.direct ? 'Contact Nicolette to check your payment status before trying again.' :
+      'Check your Stripe invoice for payment status before trying again.';
     try {
-      const current = await checkInvoice(attempt);
+      const current = await checkPayment(attempt);
       if (active !== attempt) return;
-      if (current.status !== 'payable') { reset(); showInvoiceStatus(current); return; }
-      if (current.clientSecret !== attempt.invoice.clientSecret || current.amount !== attempt.invoice.amount) {
+      if (current.status !== 'payable') { reset(); showPaymentStatus(current, attempt); return; }
+      if (current.clientSecret !== attempt.payment.clientSecret || current.amount !== attempt.payment.amount) {
         reset();
-        show('Your invoice changed. Open it again here to review the current amount.', true, true);
+        show(attempt.direct ? 'Your payment session changed. Review the amount and try again.' :
+          'Your invoice changed. Open it again here to review the current amount.', true, true);
         return;
       }
 
@@ -113,16 +124,19 @@
         const canRetry = ['card_error', 'validation_error'].includes(result.error.type);
         if (!canRetry) reset();
         show(canRetry ? result.error.message || 'Check your card details and try again.' :
-          'Check your Stripe invoice for payment status before trying again.', true, true);
+          uncertainPayment, true, true);
         return;
       }
+      const paid = result.paymentIntent?.status === 'succeeded';
       reset();
-      show(result.paymentIntent?.status === 'succeeded' ? 'Payment received. Thank you!' :
-        'Your payment was submitted. Open your Stripe invoice to check its status.', false, true);
+      if (paid) attempt.onPaid?.();
+      show(paid ? 'Payment received. Thank you!' :
+        attempt.direct ? 'Your payment was submitted. Contact Nicolette to check its status.' :
+          'Your payment was submitted. Open your Stripe invoice to check its status.', false, true);
     } catch {
       if (active !== attempt) return;
       reset();
-      show('Check your Stripe invoice for payment status before trying again.', true, true);
+      show(uncertainPayment, true, true);
     } finally {
       if (active === attempt) { attempt.paying = false; submit.disabled = cancel.disabled = false; }
     }
