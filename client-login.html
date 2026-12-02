@@ -32,6 +32,7 @@
   <link rel="stylesheet" href="/portal.css">
   <script src="/portal-supabase-2.119.0.js" defer></script>
   <script src="/portal-config.js" defer></script>
+  <script src="/checkout.js" defer></script>
   <script src="/portal.js" defer></script>
 </head>
 <body>
@@ -90,11 +91,21 @@
         <div class="portal-actions"><button class="portal-link-button" id="refresh-files" type="button">Refresh files</button><button class="portal-link-button" id="invite-client" type="button" hidden>Send client invitation</button><button class="portal-link-button" id="archive-project" type="button" hidden>Archive project</button></div>
         <section id="project-payments" class="portal-payments" aria-labelledby="project-payments-heading" hidden>
           <h3 id="project-payments-heading">Project payments</h3>
-          <p id="payments-note" class="portal-note">Open your invoice to see the amount, check its status, or pay securely through Stripe.</p>
+          <p id="payments-note" class="portal-note">Pay by card here or open your invoice in Stripe to view the details.</p>
           <div id="payment-actions" class="portal-actions" hidden>
-            <a id="deposit-invoice" class="button secondary-button" target="_blank" rel="noopener noreferrer" hidden>View or pay deposit (opens in a new tab)</a>
-            <a id="balance-invoice" class="button secondary-button" target="_blank" rel="noopener noreferrer" hidden>View or pay final balance (opens in a new tab)</a>
+            <button id="deposit-checkout" class="button" type="button" hidden>Pay deposit</button>
+            <button id="balance-checkout" class="button" type="button" hidden>Pay final balance</button>
+            <a id="deposit-invoice" class="portal-link-button" target="_blank" rel="noopener noreferrer" hidden>View deposit invoice in Stripe (new tab)</a>
+            <a id="balance-invoice" class="portal-link-button" target="_blank" rel="noopener noreferrer" hidden>View final balance invoice in Stripe (new tab)</a>
           </div>
+          <p id="checkout-status" class="portal-status" role="status" tabindex="-1" hidden></p>
+          <form id="checkout-form" method="post" hidden>
+            <div id="checkout-card" role="group" aria-label="Card details"></div>
+            <div class="portal-actions">
+              <button id="checkout-submit" class="button" type="submit">Pay securely</button>
+              <button id="checkout-cancel" class="portal-link-button" type="button">Cancel</button>
+            </div>
+          </form>
           <form id="payment-form" hidden>
             <p class="portal-note">Create each invoice in <a href="https://dashboard.stripe.com/invoices" target="_blank" rel="noopener noreferrer">Stripe (opens in a new tab)</a>, then paste its hosted invoice link here. Leave a field blank to hide that invoice from this project.</p>
             <label for="deposit-invoice-url">Deposit invoice link</label>

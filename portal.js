@@ -29,6 +29,7 @@
     $('upload-form').reset(); $('project-form').reset();
   }
   function renderPayments(project) {
+    window.NSPortalCheckout?.reset();
     const canEdit = !!project && admin;
     let hasInvoice = false;
     for (const field of paymentFields) {
@@ -37,6 +38,7 @@
       const visible = project?.status === 'active' && isInvoice(value);
       if (visible) link.setAttribute('href', value); else link.removeAttribute('href');
       link.hidden = !visible;
+      $(field + '-checkout').hidden = !visible || admin || !window.NSPortalCheckout;
       $(field + '-invoice-url').value = canEdit && isInvoice(value) ? value : '';
       hasInvoice ||= visible;
     }
@@ -158,6 +160,23 @@
       if (result.error) status('Local sign-out could not finish. Close this tab to clear the session.', true); else status('You are signed out.');
     });
     $('refresh-files').addEventListener('click', async () => { if (selected) await openProject(selected); });
+    for (const field of paymentFields) {
+      $(field + '-checkout').addEventListener('click', () => {
+        const project = selected;
+        const generation = authGeneration;
+        if (!user || admin || project?.status !== 'active' || !isInvoice(project[field + '_invoice_url'])) return;
+        window.NSPortalCheckout?.open(field, async (signal) => {
+          const { data, error } = await client.auth.getSession();
+          if (error || !data.session || !isCurrent(generation, project) || signal.aborted) throw Error('Session expired');
+          return fetch('/api/client-checkout', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${data.session.access_token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ projectId: project.id, field }),
+            signal,
+          });
+        });
+      });
+    }
     $('payment-form').addEventListener('submit', async event => {
       event.preventDefault();
       if (!admin || !selected || loading || mutation) return;
