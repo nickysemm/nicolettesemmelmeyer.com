@@ -99,6 +99,7 @@ test('direct payments validate the amount, use only the assigned project, and re
   const stripeAttempts = [];
   let canAccessProject = true;
   let stripeStatus = 'requires_payment_method';
+  let stripeMethods = ['card'];
   t.mock.method(globalThis, 'fetch', async (input, options) => {
     const endpoint = new URL(input);
     if (endpoint.pathname === '/rest/v1/portal_projects') {
@@ -111,17 +112,20 @@ test('direct payments validate the amount, use only the assigned project, and re
     assert.equal(endpoint.origin, 'https://api.stripe.com');
     assert.equal(options.headers.Authorization, `Bearer ${env.STRIPE_DIRECT_PAYMENT_KEY}`);
     if (endpoint.pathname === '/v1/payment_intents') {
+      if (options.body.has('payment_method_types[]')) {
+        return Response.json({ error: { code: 'payment_method_types_no_longer_supported' } }, { status: 400 });
+      }
       assert.equal(options.method, 'POST');
       assert.equal(options.body.get('confirm'), 'false');
       assert.equal(options.body.get('amount'), String(amount));
       assert.equal(options.body.get('currency'), 'usd');
-      assert.equal(options.body.get('payment_method_types[]'), 'card');
+      assert.deepEqual(options.body.getAll('allowed_payment_method_types[]'), ['card']);
       assert.equal(options.body.get('metadata[portal_project_id]'), projectId);
       stripeAttempts.push(options.headers['Idempotency-Key']);
       return Response.json({ id: 'pi_directfixture' });
     }
     assert.equal(endpoint.pathname, '/v1/payment_intents/pi_directfixture');
-    return Response.json({ amount, livemode: true, currency: 'usd', status: stripeStatus, client_secret: clientSecret,
+    return Response.json({ amount, livemode: true, currency: 'usd', status: stripeStatus, client_secret: clientSecret, payment_method_types: stripeMethods,
       metadata: { portal_project_id: projectId, portal_payment_type: 'direct_payment' } });
   });
 
@@ -142,7 +146,10 @@ test('direct payments validate the amount, use only the assigned project, and re
   assert.deepEqual(await (await checkout(request(), context)).json(), { status: 'processing' });
   stripeStatus = 'succeeded';
   assert.deepEqual(await (await checkout(request(), context)).json(), { status: 'paid' });
-  assert.deepEqual(stripeAttempts, Array(3).fill(`portal-direct-${attemptId}`));
+  stripeStatus = 'requires_payment_method';
+  stripeMethods = [];
+  assert.deepEqual(await (await checkout(request(), context)).json(), { status: 'unavailable' });
+  assert.deepEqual(stripeAttempts, Array(4).fill(`portal-direct-${attemptId}`));
 });
 
 test('the portal checks the invoice again before submitting the card to Stripe', async () => {
