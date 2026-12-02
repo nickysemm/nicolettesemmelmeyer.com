@@ -9,6 +9,7 @@
   const isInvoice = value => typeof value === 'string' && value.length <= 2048 && value === value.trim() && invoicePattern.test(value);
   const driveFolderPattern = new RegExp("^https://drive[.]google[.]com/drive/(?:u/[0-9]+/)?folders/[A-Za-z0-9_-]+(?:[?][A-Za-z0-9._~%=&+-]+)?$");
   const isDriveFolder = value => typeof value === 'string' && value.length <= 2048 && value === value.trim() && driveFolderPattern.test(value);
+  let renderInvoiceReview = () => {};
   let renderReviews = () => {};
   let renderAdditionalInvite = () => {};
   let renderDriveLink = () => {};
@@ -34,6 +35,7 @@
     renderDriveLink(null);
     renderAdditionalInvite(null);
     void renderReviews(null);
+    void renderInvoiceReview(null);
     $('project-detail').hidden = true; $('admin-tools').hidden = true;
     $('dashboard').hidden = true; $('login-panel').hidden = false;
     $('upload-form').reset(); $('project-form').reset();
@@ -143,6 +145,7 @@
     renderDriveLink(project);
     renderAdditionalInvite(project);
     void renderReviews(project);
+    void renderInvoiceReview(project);
     try { await loadFiles(); if (isCurrent(generation, project)) status(''); }
     catch (error) { if (isCurrent(generation, project)) fail(error, 'Files could not be loaded. Please try refreshing.'); }
     finally { loading = false; }
@@ -530,12 +533,163 @@
     });
     void renderReviews(null);
   }
+  function setupInvoiceReview() {
+    const element = (tag, text) => {
+      const node = document.createElement(tag);
+      if (text) node.textContent = text;
+      return node;
+    };
+    const section = element('section');
+    const heading = element('h3', 'Invoice approval');
+    const form = element('form');
+    const kind = element('select');
+    for (const field of paymentFields) {
+      const option = element('option', field === 'deposit' ? 'Deposit' : 'Final balance');
+      option.value = field;
+      kind.append(option);
+    }
+    const pdf = element('select');
+    const stripe = element('input');
+    stripe.type = 'url';
+    stripe.required = true;
+    stripe.maxLength = 2048;
+    const label = (text, input) => {
+      const wrapper = element('label', text);
+      wrapper.append(input);
+      return wrapper;
+    };
+    const publish = element('button', 'Publish invoice for approval');
+    publish.type = 'submit';
+    form.append(label('Invoice type', kind), label('Invoice PDF uploaded to For review', pdf),
+      label('Stripe invoice link (visible after approval)', stripe), publish);
+    const rows = element('div');
+    const notice = element('p');
+    section.append(heading, form, notice, rows);
+    $('upload-zone').before(section);
+    let request = 0;
+    renderInvoiceReview = async project => {
+      const current = ++request;
+      const generation = authGeneration;
+      const active = () => request === current && isCurrent(generation, project);
+      form.hidden = !admin || project?.status !== 'active';
+      section.hidden = !project;
+      rows.replaceChildren();
+      notice.textContent = '';
+      form.reset();
+      const placeholder = element('option', 'Choose an invoice PDF');
+      placeholder.value = '';
+      pdf.replaceChildren(placeholder);
+      if (!project) return;
+      if (!form.hidden) void (async () => {
+        try {
+          for (let offset = 0; active(); offset += 100) {
+            const { data, error } = await client.storage.from(cfg.bucket).list(project.id + '/review', { limit: 100, offset });
+            if (!active()) return;
+            if (error) throw error;
+            for (const file of data) {
+              if (!file.id || !file.name.toLowerCase().endsWith('.pdf')) continue;
+              const option = element('option', displayName(file.name));
+              option.value = file.name;
+              pdf.append(option);
+            }
+            if (data.length < 100) return;
+          }
+        } catch { if (active()) status('Invoice PDFs could not be loaded.', true); }
+      })();
+      try {
+        const { data, error } = await client.rpc('portal_invoice_reviews', { project: project.id });
+        if (!active()) return;
+        if (error || !Array.isArray(data)) throw error || Error('Invalid invoice response');
+        notice.textContent = data.length ? '' : 'No invoices have been published for approval.';
+        for (const invoice of data) {
+          const row = element('article');
+          const name = invoice.kind === 'deposit' ? 'Deposit invoice' : 'Final balance invoice';
+          const result = invoice.decision === 'approved' ? 'Approved' : invoice.decision === 'changes_requested' ? 'Changes requested' : 'Awaiting approval';
+          row.append(element('h4', name), element('p', result));
+          if (invoice.decided_at) row.append(element('p', invoice.responder_email + ' · ' + new Date(invoice.decided_at).toLocaleString()));
+          if (invoice.note) row.append(element('p', invoice.note));
+          const preview = element('button', 'View invoice PDF');
+          preview.type = 'button';
+          preview.addEventListener('click', async () => {
+            if (!active()) return;
+            try {
+              const { data: signed, error: downloadError } = await client.storage.from(cfg.bucket)
+                .createSignedUrl(project.id + '/review/' + invoice.preview_name, 60, { download: displayName(invoice.preview_name) });
+              if (!active()) return;
+              if (downloadError) throw downloadError;
+              const link = element('a');
+              link.href = signed.signedUrl;
+              link.rel = 'noopener noreferrer';
+              link.click();
+            } catch { if (active()) status('The invoice PDF could not be opened.', true); }
+          });
+          row.append(preview);
+          if (!admin && invoice.decision === 'approved' && isInvoice(invoice.payment_url)) {
+            const pay = element('a', 'Pay approved invoice in Stripe');
+            pay.href = invoice.payment_url;
+            pay.target = '_blank';
+            pay.rel = 'noopener noreferrer';
+            row.append(pay);
+          }
+          if (!admin && project.status === 'active' && !invoice.decision) {
+            const responseForm = element('form');
+            const note = element('textarea');
+            note.maxLength = 4000;
+            const approve = element('button', 'Approve invoice');
+            const changes = element('button', 'Request changes');
+            approve.type = changes.type = 'submit';
+            responseForm.append(label('Note for requested changes', note), approve, changes);
+            responseForm.addEventListener('submit', async event => {
+              event.preventDefault();
+              if (!active() || mutation || !event.submitter) return;
+              const feedback = event.submitter === changes ? note.value.trim() : null;
+              if (feedback === '') { status('Add a note describing the changes.', true); note.focus(); return; }
+              if (!window.confirm('Record this decision for the current invoice?')) return;
+              mutation = true;
+              approve.disabled = changes.disabled = true;
+              try {
+                const { error: decisionError } = await client.rpc('portal_decide_invoice_review', {
+                  invoice: invoice.id, response: feedback ? 'changes_requested' : 'approved', feedback
+                });
+                if (decisionError) throw decisionError;
+                if (active()) { status('Invoice decision saved.'); void renderInvoiceReview(project); }
+              } catch (decisionError) {
+                if (active()) fail(decisionError, 'The decision could not be saved. Refresh to check for an updated invoice.');
+              } finally { mutation = false; approve.disabled = changes.disabled = false; }
+            });
+            row.append(responseForm);
+          }
+          rows.append(row);
+        }
+      } catch { if (active()) notice.textContent = 'Invoice approvals could not load. Refresh to try again.'; }
+    };
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!admin || selected?.status !== 'active' || mutation || loading) return;
+      const project = selected;
+      const generation = authGeneration;
+      const url = stripe.value.trim();
+      if (!pdf.value || !isInvoice(url)) { status('Choose a PDF and enter a hosted Stripe invoice link.', true); return; }
+      if (!window.confirm('Publish this invoice for approval? This does not send an email.')) return;
+      mutation = true;
+      busy(publish, true, 'Publishing…');
+      try {
+        const { error } = await client.rpc('portal_publish_invoice_review', { project: project.id, invoice_kind: kind.value, pdf_name: pdf.value, stripe_url: url });
+        if (error) throw error;
+        if (isCurrent(generation, project)) { status('Invoice published for approval.'); void renderInvoiceReview(project); }
+      } catch (error) {
+        if (isCurrent(generation, project)) fail(error, 'The invoice could not be published for approval.');
+      } finally { mutation = false; busy(publish, false, 'Publish invoice for approval'); }
+    });
+    void renderInvoiceReview(null);
+  }
   async function init() {
     if (!cfg || !window.supabase) { status('The client area could not load. Please refresh, or email Nicolette for help.', true); $('send-link').disabled = true; return; }
     client = window.supabase.createClient(cfg.url, cfg.publishableKey, { auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     setupDriveLinks();
     setupAdditionalInvite();
     setupReviews();
+    setupInvoiceReview();
     // Auth callbacks schedule work after the library finishes updating the session.
     client.auth.onAuthStateChange((event, session) => { if (['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED'].includes(event)) setTimeout(() => signedIn(session, event), 0); });
     $('login-form').addEventListener('submit', async event => {
@@ -629,7 +783,10 @@
         $('upload-form').reset();
         try { await loadFiles(); }
         catch (error) { if (isCurrent(generation, project)) fail(error, 'Your files were uploaded, but the list could not refresh. Use “Refresh files” to see them.'); return; }
-        if (folder === review && isCurrent(generation, project)) void renderReviews(project);
+        if (folder === 'review' && isCurrent(generation, project)) {
+          void renderReviews(project);
+          void renderInvoiceReview(project);
+        }
         if (isCurrent(generation, project)) status(`${completed} file${completed === 1 ? '' : 's'} uploaded successfully.`);
       } catch (error) {
         if (!isCurrent(generation, project)) return;
