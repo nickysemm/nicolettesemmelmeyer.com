@@ -12,6 +12,7 @@
   const sizeText = bytes => bytes < 1048576 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
   const displayName = name => name.replace(/^[0-9a-f-]{36}--/i, '');
   let client, user, admin = false, projects = [], selected = null, loading = false, mutation = false, authGeneration = 0;
+  const directAttempts = new Map();
   const isCurrent = (generation, project) => !!user && generation === authGeneration && selected?.id === project.id;
   function busy(button, active, label) { button.disabled = active; if (label) button.textContent = label; }
   function fail(error, fallback) {
@@ -21,6 +22,7 @@
   }
   function clearPrivateView() {
     user = null; admin = false; projects = []; selected = null;
+    directAttempts.clear();
     $('project-menu').replaceChildren(); $('file-list').replaceChildren();
     $('project-heading').textContent = 'Choose a project'; $('project-client').textContent = ''; $('signed-in-email').textContent = '';
     renderPayments(null);
@@ -31,6 +33,7 @@
   function renderPayments(project) {
     window.NSPortalCheckout?.reset();
     const canEdit = !!project && admin;
+    const canPayDirect = project?.status === 'active' && !admin && !!window.NSPortalCheckout;
     let hasInvoice = false;
     for (const field of paymentFields) {
       const value = project?.[field + '_invoice_url'];
@@ -42,10 +45,25 @@
       $(field + '-invoice-url').value = canEdit && isInvoice(value) ? value : '';
       hasInvoice ||= visible;
     }
-    $('project-payments').hidden = !canEdit && !hasInvoice;
+    $('project-payments').hidden = !canEdit && !hasInvoice && !canPayDirect;
     $('payment-actions').hidden = !hasInvoice;
     $('payments-note').hidden = !hasInvoice;
     $('payment-form').hidden = !canEdit;
+    $('direct-payment-form').hidden = !canPayDirect;
+    $('direct-payment-form').reset();
+  }
+  function checkoutRequest(project, payload) {
+    const generation = authGeneration;
+    return async (signal) => {
+      const { data, error } = await client.auth.getSession();
+      if (error || !data.session || !isCurrent(generation, project) || signal.aborted) throw Error('Session expired');
+      return fetch('/api/client-checkout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${data.session.access_token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...payload, projectId: project.id }),
+        signal,
+      });
+    };
   }
   function renderProjects() {
     $('project-menu').replaceChildren();
@@ -163,20 +181,31 @@
     for (const field of paymentFields) {
       $(field + '-checkout').addEventListener('click', () => {
         const project = selected;
-        const generation = authGeneration;
         if (!user || admin || project?.status !== 'active' || !isInvoice(project[field + '_invoice_url'])) return;
-        window.NSPortalCheckout?.open(field, async (signal) => {
-          const { data, error } = await client.auth.getSession();
-          if (error || !data.session || !isCurrent(generation, project) || signal.aborted) throw Error('Session expired');
-          return fetch('/api/client-checkout', {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${data.session.access_token}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ projectId: project.id, field }),
-            signal,
-          });
-        });
+        window.NSPortalCheckout?.open(field, checkoutRequest(project, { field }));
       });
     }
+    $('direct-payment-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const project = selected;
+      const generation = authGeneration;
+      const form = $('direct-payment-form');
+      if (!user || admin || project?.status !== 'active' || form.hidden || !form.reportValidity()) return;
+      const amount = Math.round($('direct-payment-amount').valueAsNumber * 100);
+      if (!Number.isSafeInteger(amount) || amount < 50 || amount > 1_000_000) return;
+      const payment = `${project.id}:${amount}`;
+      if (!directAttempts.has(payment)) directAttempts.set(payment, crypto.randomUUID());
+      const attemptId = directAttempts.get(payment);
+      await window.NSPortalCheckout?.open('direct', checkoutRequest(project, { field: 'direct', amount, attemptId }), {
+        amount,
+        onPaid() {
+          if (isCurrent(generation, project) && directAttempts.get(payment) === attemptId) {
+            directAttempts.delete(payment);
+            form.reset();
+          }
+        },
+      });
+    });
     $('payment-form').addEventListener('submit', async event => {
       event.preventDefault();
       if (!admin || !selected || loading || mutation) return;
