@@ -11,6 +11,8 @@
   const isDriveFolder = value => typeof value === 'string' && value.length <= 2048 && value === value.trim() && driveFolderPattern.test(value);
   let refreshNotifications = () => {};
   let renderInvoiceReview = () => {};
+  let resetUploadNotes = () => {};
+  let uploadNoteFields = [];
   let showLatestUpload = () => {};
   let renderReviews = () => {};
   let renderAdditionalInvite = () => {};
@@ -40,7 +42,7 @@
     void renderInvoiceReview(null);
     $('project-detail').hidden = true; $('admin-tools').hidden = true;
     $('dashboard').hidden = true; $('login-panel').hidden = false;
-    $('upload-form').reset(); $('project-form').reset();
+    $('upload-form').reset(); resetUploadNotes(); $('project-form').reset();
   }
   function renderPayments(project) {
     window.NSPortalCheckout?.reset();
@@ -110,6 +112,17 @@
         const { data, error } = await client.storage.from(cfg.bucket).list(`${project.id}/${folder}`, { limit: 100, offset, sortBy: { column: 'created_at', order: 'desc' } });
         if (error) throw error;
         if (generation !== authGeneration || selected?.id !== project.id) return;
+        const notes = new Map();
+        if (folder === 'uploads' && data.length) {
+          const ids = data.filter(file => file.id).map(file => file.id);
+          if (ids.length) {
+            const result = await client.rpc('portal_upload_notes', { project: project.id, object_ids: ids });
+            if (!isCurrent(generation, project)) return;
+            if (Array.isArray(result.data)) {
+              for (const entry of result.data) notes.set(entry.object_id, entry.note);
+            }
+          }
+        }
         for (const file of data.filter(item => item.id && item.metadata)) {
           count++;
           if (folder === 'uploads' && (!latestUpload || new Date(file.created_at) > new Date(latestUpload.created_at))) latestUpload = file;
@@ -117,6 +130,13 @@
           const name = document.createElement('span'); name.className = 'portal-file-name'; name.textContent = displayName(file.name);
           const info = document.createElement('span'); info.className = 'portal-file-info'; info.textContent = `${label} · ${sizeText(Number(file.metadata.size) || 0)} · ${new Date(file.created_at).toLocaleDateString()}`;
           detail.append(name, info);
+          const note = notes.get(file.id);
+          if (note) {
+            const caption = document.createElement('span');
+            caption.className = 'portal-file-info';
+            caption.textContent = 'Client note: ' + note;
+            detail.append(caption);
+          }
           const download = document.createElement('button'); download.type = 'button'; download.className = 'portal-link-button'; download.textContent = 'Download'; download.setAttribute('aria-label', `Download ${displayName(file.name)}`);
           download.addEventListener('click', async () => {
             busy(download, true);
@@ -140,7 +160,7 @@
   async function openProject(project) {
     if (loading || mutation) return;
     const generation = authGeneration;
-    if (selected?.id !== project.id) $('upload-form').reset();
+    if (selected?.id !== project.id) { $('upload-form').reset(); resetUploadNotes(); }
     loading = true; selected = project; renderProjects();
     $('project-heading').textContent = project.title; $('project-client').textContent = admin ? `${project.client_name} · ${project.client_email}` : 'Files shared between you and Nicolette';
     $('project-detail').hidden = false; $('invite-client').hidden = !admin || project.status !== 'active'; $('archive-project').hidden = !admin;
@@ -879,6 +899,27 @@
     setupDriveLinks();
     setupAdditionalInvite();
     setupReviews();
+    const fileInput = $('project-files');
+    const uploadNotes = document.createElement('div');
+    fileInput.after(uploadNotes);
+    resetUploadNotes = () => {
+      uploadNoteFields = [];
+      uploadNotes.replaceChildren();
+    };
+    fileInput.addEventListener('change', () => {
+      resetUploadNotes();
+      if (!user || admin) return;
+      for (const file of fileInput.files) {
+        const label = document.createElement('label');
+        const note = document.createElement('textarea');
+        label.textContent = 'Note for Nicolette (optional) — ' + file.name;
+        note.maxLength = 1000;
+        note.rows = 2;
+        label.append(note);
+        uploadNotes.append(label);
+        uploadNoteFields.push(note);
+      }
+    });
     setupInvoiceReview();
     // Auth callbacks schedule work after the library finishes updating the session.
     client.auth.onAuthStateChange((event, session) => { if (['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED'].includes(event)) setTimeout(() => signedIn(session, event), 0); });
@@ -961,6 +1002,7 @@
       const folder = admin ? $('upload-destination').value : 'uploads'; const button = $('upload-files'); const generation = authGeneration;
       const clientUpload = !admin;
       const uploadedIds = [];
+      const notes = clientUpload ? uploadNoteFields.map(field => field.value.trim()) : [];
       mutation = true; busy(button, true, 'Uploading…'); let completed = 0;
       $('project-files').disabled = true; $('upload-destination').disabled = true;
       try {
@@ -968,13 +1010,17 @@
           if (!user || generation !== authGeneration) throw Error('Signed out');
           status(`Uploading ${completed + 1} of ${files.length}: ${file.name}`);
           const path = `${project.id}/${folder}/${crypto.randomUUID()}--${cleanName(file.name)}`;
-          const { data, error } = await client.storage.from(cfg.bucket).upload(path, file, { upsert: false, cacheControl: '0', contentType: file.type || 'application/octet-stream' });
+          const note = notes[completed];
+          const { data, error } = await client.storage.from(cfg.bucket).upload(path, file, {
+            upsert: false, cacheControl: '0', contentType: file.type || 'application/octet-stream',
+            ...(note ? { metadata: { upload_note: note } } : {})
+          });
           if (error) throw error;
           if (clientUpload && data?.id) uploadedIds.push(data.id);
           completed++;
         }
         if (!isCurrent(generation, project)) return;
-        $('upload-form').reset();
+        $('upload-form').reset(); resetUploadNotes();
         try { await loadFiles(); }
         catch (error) { if (isCurrent(generation, project)) fail(error, 'Your files were uploaded, but the list could not refresh. Use “Refresh files” to see them.'); return; }
         if (folder === 'review' && isCurrent(generation, project)) {
@@ -984,7 +1030,7 @@
         if (isCurrent(generation, project)) status(`${completed} file${completed === 1 ? '' : 's'} uploaded successfully.`);
       } catch (error) {
         if (!isCurrent(generation, project)) return;
-        if (completed) $('project-files').value = '';
+        if (completed) { $('project-files').value = ''; resetUploadNotes(); }
         fail(error, `${completed} of ${files.length} files uploaded. Refresh the file list, then choose only the files that are missing.`);
       }
       finally {
